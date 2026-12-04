@@ -17,7 +17,8 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
 - **One search across 17 brands:** Khaadi, Sapphire, Gul Ahmed, J., Limelight, Outfitters, Alkaram Studio, Generation, Nishat Linen, Sana Safinaz, Zeen, Bonanza Satrangi, Maria B, Beechtree, Breakout, Stylo, Ego.
 - **Spelling correction:** `neckless` → necklace, `jhumki` → jhumka, `perfum` → perfume, plus Urdu words like `churiyan` → bangles and `kachua` → turtle.
 - **Which brand has it:** every product card shows its brand. Search results list the brands that have a match. Each product page has a "Which brands have this?" panel that compares the same kind of item across brands, cheapest first.
-- **Product pictures and real-product links:** each product has a drawn picture. Every product card has a **See real photos** link, and each product page has **See real photos from <brand>** and **Find it on <brand website>** buttons. They open Google Images or Google search limited to that brand's own website, so you see what the brand's real product looks like. You can also add a real photo URL as the 6th value of any product (see below) to show it inside the app.
+- **Real-product links:** every product has a **View on <brand website>** link, on its card and on its product page. It opens the brand's own website search for that product, so you see the brand's real matching products, photos and prices. If you add a product's exact page address as the 7th value in `js/data.js`, the link goes straight to that page instead. All links are listed in [product-links.md](product-links.md). A **Real photos** button also opens Google Images for that brand's website.
+- **Product pictures:** each product has a drawn picture. You can add a real photo URL as the 6th value of any product to show it inside the app.
 - **Realistic product pictures:** studio lighting and soft shadows, shiny gold and silver, glossy pearls and gems, see-through glass perfume bottles and woven fabric for clothes, bags and shoes. The pictures tilt in 3D towards your pointer, with a moving light reflection. Animations pause when a product is off screen, so long pages stay smooth.
 - **Animated products:** every product picture moves in its own way. Necklace pendants and earrings swing, jewellery sparkles, clothes sway as if on a hanger, shoes walk, bags and anklets swing, bangles jingle, rings and hair clips bounce, the watch's second hand ticks and perfume sprays little puffs. A shine sweeps across each picture, and the movement speeds up when you point at a product. When you add something to the cart, its picture flies into the cart icon.
 - **Trending:** trending products, and a trending-brands ranking. Products on sale and products you view rank higher.
@@ -40,11 +41,12 @@ dhoondo/
 ├── css/
 │   └── style.css   # theme (light + dark), layout, animations
 ├── js/
-│   ├── data.js     # brands, product catalogue, spelling fixes, sales, sizes
+│   ├── data.js     # brands (with website search links), products, spelling fixes, sales, sizes
 │   ├── art.js      # draws the product pictures (SVG)
 │   ├── mascot.js   # Dhoondo the character + the sale animation
 │   ├── store.js    # user profiles saved on this device
 │   └── app.js      # search, pages, trending, alerts, cart, checkout
+├── product-links.md  # every product and its link on the brand's website
 ├── README.md
 ├── LICENSE
 ├── .gitignore
@@ -56,8 +58,8 @@ dhoondo/
 Each product is one line:
 
 ```js
-["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle pendant chain gold", "https://example.com/photo.jpg"],
-// brand id,   product name,            category,   price, extra search words,           optional photo URL
+["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle pendant chain gold", "https://example.com/photo.jpg", "https://www.limelight.pk/products/..."],
+// brand id,   product name,            category,   price, extra search words,           optional photo URL,               optional product page
 ```
 
 - **Add a brand:** add it to `BRANDS` with an `id`, `name` and `domain`.

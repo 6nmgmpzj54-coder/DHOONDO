@@ -3,8 +3,8 @@
 
 /* ================= data helpers ================= */
 const brandById = Object.fromEntries(BRANDS.map(b => [b.id, b]));
-const items = PRODUCTS.map(([brand, name, category, price, tags, img], id) => ({
-  id, brand, name, category, price, tags, img: img || "",
+const items = PRODUCTS.map(([brand, name, category, price, tags, img, url], id) => ({
+  id, brand, name, category, price, tags, img: img || "", url: url || "",
   words: (name + " " + category + " " + tags + " " + brandById[brand].name).toLowerCase(),
 }));
 const CATEGORIES = ["All", ...new Set(items.map(p => p.category))];
@@ -18,7 +18,9 @@ function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 -
 function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : productArt(p); }
 // Links to the real product: Google Images and Google search limited to the brand's own website.
 const photosLink = p => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
-const shopLink = p => "https://www.google.com/search?q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
+// The product on the brand's own website: its exact page if data.js has one, otherwise the site's own search for it.
+const searchWords = p => p.name.replace(/\(.*?\)/g, "").replace(/\b(men's|women's|kids|boys)\b/gi, "").replace(/\s+/g, " ").trim();
+const shopLink = p => p.url || brandById[p.brand].search + encodeURIComponent(searchWords(p));
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return `<span class="mono ${size}" style="--h:${hue}">${esc(b.name.replace(/[^A-Za-z]/g, "").slice(0, 2))}</span>`;
@@ -162,7 +164,7 @@ function productCard(p, i = 0) {
     <div class="pbody">
       <a class="pbrand" href="#brand-${b.id}">${esc(b.name)}</a>
       <a class="pname" href="#product-${p.id}">${esc(p.name)}</a>
-      <a class="plink" href="${photosLink(p)}" target="_blank" rel="noopener">See real photos ↗</a>
+      <a class="plink" href="${shopLink(p)}" target="_blank" rel="noopener">View on ${esc(b.domain)} ↗</a>
       <div class="prow"><span class="price">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s>` : ""}</div>
       <button class="btn small block" type="button" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button>
     </div>
@@ -293,8 +295,8 @@ const views = {
           <button class="btn icon${wished ? " on" : ""}" type="button" data-act="wish" data-pid="${p.id}" aria-label="Wishlist" aria-pressed="${!!wished}">${ICON.heart}</button></div>
         <ul class="perks"><li>Delivery in 3–5 working days across Pakistan</li><li>Free delivery on orders over Rs 3,000</li><li>Pay by card, JazzCash, Easypaisa or cash on delivery</li><li>7-day exchange through ${esc(b.name)}</li></ul>
         <div class="real-links"><span class="lbl">See the real product</span>
-          <div class="rl-row"><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 See real photos from ${esc(b.name)} ↗</a><a class="btn" href="${shopLink(p)}" target="_blank" rel="noopener">Find it on ${esc(b.domain)} ↗</a></div>
-          <p class="muted small">The picture above is a drawing. These links open Google limited to ${esc(b.domain)}, so you see the brand's own photos and stock.</p></div>
+          <div class="rl-row"><a class="btn dark" href="${shopLink(p)}" target="_blank" rel="noopener">${p.url ? "Open this product" : "View it"} on ${esc(b.domain)} ↗</a><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 Real photos ↗</a></div>
+          <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} The picture above is a drawing.</p></div>
       </div>
     </section>
     <section class="panel">

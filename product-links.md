@@ -1,0 +1,74 @@
+# Product links
+
+Every product in Dhoondo links to its brand's own website. Until an exact product page is added in `js/data.js` (7th value), the link opens the brand website's search for that product.
+
+| # | Brand | Product | Link |
+|---|---|---|---|
+| 1 | Limelight | Turtle Charm Necklace | https://www.limelight.pk/search?q=Turtle%20Charm%20Necklace |
+| 2 | Sapphire | Sea Turtle Pendant Necklace | https://pk.sapphireonline.pk/search?q=Sea%20Turtle%20Pendant%20Necklace |
+| 3 | Khaadi | Enamel Turtle Necklace | https://www.khaadi.com/search?q=Enamel%20Turtle%20Necklace |
+| 4 | Beechtree | Pearl Turtle Choker | https://www.beechtree.pk/search?q=Pearl%20Turtle%20Choker |
+| 5 | Stylo | Turtle Stud Earrings | https://www.stylo.pk/search?q=Turtle%20Stud%20Earrings |
+| 6 | Generation | Turtle Print Scarf | https://www.generation.com.pk/search?q=Turtle%20Print%20Scarf |
+| 7 | Limelight | Kundan Choker Set | https://www.limelight.pk/search?q=Kundan%20Choker%20Set |
+| 8 | Sapphire | Layered Gold Chain Necklace | https://pk.sapphireonline.pk/search?q=Layered%20Gold%20Chain%20Necklace |
+| 9 | Beechtree | Butterfly Pendant Necklace | https://www.beechtree.pk/search?q=Butterfly%20Pendant%20Necklace |
+| 10 | Stylo | Heart Locket Necklace | https://www.stylo.pk/search?q=Heart%20Locket%20Necklace |
+| 11 | Maria B | Polki Jhumka Earrings | https://www.mariab.pk/search?q=Polki%20Jhumka%20Earrings |
+| 12 | Khaadi | Oxidised Jhumka Earrings | https://www.khaadi.com/search?q=Oxidised%20Jhumka%20Earrings |
+| 13 | Zeen | Pearl Drop Earrings | https://www.zeenwoman.com/search?q=Pearl%20Drop%20Earrings |
+| 14 | Limelight | Glass Bangles Set (12) | https://www.limelight.pk/search?q=Glass%20Bangles%20Set |
+| 15 | Sapphire | Stackable Ring Set | https://pk.sapphireonline.pk/search?q=Stackable%20Ring%20Set |
+| 16 | Beechtree | Crystal Hoop Earrings | https://www.beechtree.pk/search?q=Crystal%20Hoop%20Earrings |
+| 17 | Khaadi | Printed Lawn Kurta | https://www.khaadi.com/search?q=Printed%20Lawn%20Kurta |
+| 18 | Sapphire | 3-Piece Embroidered Lawn Suit | https://pk.sapphireonline.pk/search?q=3-Piece%20Embroidered%20Lawn%20Suit |
+| 19 | Gul Ahmed | 2-Piece Printed Lawn Suit | https://www.gulahmedshop.com/search?q=2-Piece%20Printed%20Lawn%20Suit |
+| 20 | Maria B | Embroidered Chiffon Formal | https://www.mariab.pk/search?q=Embroidered%20Chiffon%20Formal |
+| 21 | Sana Safinaz | Luxury Lawn 3-Piece | https://www.sanasafinaz.com/search?q=Luxury%20Lawn%203-Piece |
+| 22 | Nishat Linen | Khaddar Shirt Winter | https://www.nishatlinen.com/search?q=Khaddar%20Shirt%20Winter |
+| 23 | Alkaram Studio | Cotton Kurti | https://www.alkaramstudio.com/search?q=Cotton%20Kurti |
+| 24 | Generation | Block Print Kurta | https://www.generation.com.pk/search?q=Block%20Print%20Kurta |
+| 25 | Limelight | Velvet Shawl | https://www.limelight.pk/search?q=Velvet%20Shawl |
+| 26 | Zeen | Silk Dupatta | https://www.zeenwoman.com/search?q=Silk%20Dupatta |
+| 27 | Bonanza Satrangi | Wool Shawl | https://www.bonanzasatrangi.com/search?q=Wool%20Shawl |
+| 28 | Beechtree | Embroidered Trousers | https://www.beechtree.pk/search?q=Embroidered%20Trousers |
+| 29 | Khaadi | Cambric Shalwar Kameez | https://www.khaadi.com/search?q=Cambric%20Shalwar%20Kameez |
+| 30 | J. | Men's Wash & Wear Kameez Shalwar | https://www.junaidjamshed.com/search?q=Wash%20%26%20Wear%20Kameez%20Shalwar |
+| 31 | J. | Embroidered Waistcoat | https://www.junaidjamshed.com/search?q=Embroidered%20Waistcoat |
+| 32 | Gul Ahmed | Men's Cotton Kurta | https://www.gulahmedshop.com/search?q=Cotton%20Kurta |
+| 33 | Alkaram Studio | Men's Unstitched Latha | https://www.alkaramstudio.com/search?q=Unstitched%20Latha |
+| 34 | Bonanza Satrangi | Men's Khaddar Kurta | https://www.bonanzasatrangi.com/search?q=Khaddar%20Kurta |
+| 35 | Outfitters | Men's Slim Fit Jeans | https://www.outfitters.com.pk/search?q=Slim%20Fit%20Jeans |
+| 36 | Outfitters | Graphic Tee | https://www.outfitters.com.pk/search?q=Graphic%20Tee |
+| 37 | Breakout | Oversized Hoodie | https://www.breakout.com.pk/search?q=Oversized%20Hoodie |
+| 38 | Breakout | Chino Trousers | https://www.breakout.com.pk/search?q=Chino%20Trousers |
+| 39 | Ego | Women's Crop Hoodie | https://www.wearego.com/search?q=Crop%20Hoodie |
+| 40 | Outfitters | Women's Mom Jeans | https://www.outfitters.com.pk/search?q=Mom%20Jeans |
+| 41 | Outfitters | Turtle Neck Sweater | https://www.outfitters.com.pk/search?q=Turtle%20Neck%20Sweater |
+| 42 | Ego | Ribbed Turtle Neck Top | https://www.wearego.com/search?q=Ribbed%20Turtle%20Neck%20Top |
+| 43 | Breakout | Puffer Jacket | https://www.breakout.com.pk/search?q=Puffer%20Jacket |
+| 44 | Sapphire | Leather Tote Bag | https://pk.sapphireonline.pk/search?q=Leather%20Tote%20Bag |
+| 45 | Khaadi | Embroidered Clutch | https://www.khaadi.com/search?q=Embroidered%20Clutch |
+| 46 | Stylo | Crossbody Bag | https://www.stylo.pk/search?q=Crossbody%20Bag |
+| 47 | Limelight | Mini Shoulder Bag | https://www.limelight.pk/search?q=Mini%20Shoulder%20Bag |
+| 48 | Stylo | Embellished Khussa | https://www.stylo.pk/search?q=Embellished%20Khussa |
+| 49 | Stylo | Block Heel Sandals | https://www.stylo.pk/search?q=Block%20Heel%20Sandals |
+| 50 | J. | Men's Peshawari Chappal | https://www.junaidjamshed.com/search?q=Peshawari%20Chappal |
+| 51 | Breakout | Canvas Sneakers | https://www.breakout.com.pk/search?q=Canvas%20Sneakers |
+| 52 | Beechtree | Kolhapuri Flats | https://www.beechtree.pk/search?q=Kolhapuri%20Flats |
+| 53 | J. | Oud Perfume 100ml | https://www.junaidjamshed.com/search?q=Oud%20Perfume%20100ml |
+| 54 | J. | Women's Floral Perfume | https://www.junaidjamshed.com/search?q=Floral%20Perfume |
+| 55 | Sapphire | Rose Body Mist | https://pk.sapphireonline.pk/search?q=Rose%20Body%20Mist |
+| 56 | Gul Ahmed | Bedsheet Set King | https://www.gulahmedshop.com/search?q=Bedsheet%20Set%20King |
+| 57 | Nishat Linen | Cotton Towel Set | https://www.nishatlinen.com/search?q=Cotton%20Towel%20Set |
+| 58 | Sapphire | Cushion Covers (2) | https://pk.sapphireonline.pk/search?q=Cushion%20Covers |
+| 59 | Alkaram Studio | Printed Duvet Cover | https://www.alkaramstudio.com/search?q=Printed%20Duvet%20Cover |
+| 60 | Khaadi | Kids Printed Frock | https://www.khaadi.com/search?q=Printed%20Frock |
+| 61 | Outfitters | Kids Denim Jacket | https://www.outfitters.com.pk/search?q=Denim%20Jacket |
+| 62 | Gul Ahmed | Boys Kurta Shalwar | https://www.gulahmedshop.com/search?q=Kurta%20Shalwar |
+| 63 | Limelight | Hair Claw Clips (3) | https://www.limelight.pk/search?q=Hair%20Claw%20Clips |
+| 64 | Zeen | Silver Wrist Watch | https://www.zeenwoman.com/search?q=Silver%20Wrist%20Watch |
+| 65 | Generation | Embroidered Potli Bag | https://www.generation.com.pk/search?q=Embroidered%20Potli%20Bag |
+| 66 | Maria B | Bridal Maang Tikka | https://www.mariab.pk/search?q=Bridal%20Maang%20Tikka |
+| 67 | Stylo | Anklet Payal Pair | https://www.stylo.pk/search?q=Anklet%20Payal%20Pair |
+| 68 | Sana Safinaz | Statement Collar Necklace | https://www.sanasafinaz.com/search?q=Statement%20Collar%20Necklace |

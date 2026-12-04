@@ -3,28 +3,31 @@
 // trending numbers below are illustrative examples only, not live stock. Replace them with real data from
 // each brand (a feed, an API or your own spreadsheet) before relying on them.
 
+// search: the brand website's own search page; the product name is added to the end.
 const BRANDS = [
-  { id: "khaadi", name: "Khaadi", domain: "khaadi.com" },
-  { id: "sapphire", name: "Sapphire", domain: "sapphireonline.pk" },
-  { id: "gulahmed", name: "Gul Ahmed", domain: "gulahmedshop.com" },
-  { id: "jdot", name: "J.", domain: "junaidjamshed.com" },
-  { id: "limelight", name: "Limelight", domain: "limelight.pk" },
-  { id: "outfitters", name: "Outfitters", domain: "outfitters.com.pk" },
-  { id: "alkaram", name: "Alkaram Studio", domain: "alkaramstudio.com" },
-  { id: "generation", name: "Generation", domain: "generation.com.pk" },
-  { id: "nishat", name: "Nishat Linen", domain: "nishatlinen.com" },
-  { id: "sanasafinaz", name: "Sana Safinaz", domain: "sanasafinaz.com" },
-  { id: "zeen", name: "Zeen", domain: "zeenwoman.com" },
-  { id: "bonanza", name: "Bonanza Satrangi", domain: "bonanzasatrangi.com" },
-  { id: "mariab", name: "Maria B", domain: "mariab.pk" },
-  { id: "beechtree", name: "Beechtree", domain: "beechtree.pk" },
-  { id: "breakout", name: "Breakout", domain: "breakout.com.pk" },
-  { id: "stylo", name: "Stylo", domain: "stylo.pk" },
-  { id: "ego", name: "Ego", domain: "wearego.com" },
+  { id: "khaadi", name: "Khaadi", domain: "khaadi.com", search: "https://www.khaadi.com/search?q=" },
+  { id: "sapphire", name: "Sapphire", domain: "sapphireonline.pk", search: "https://pk.sapphireonline.pk/search?q=" },
+  { id: "gulahmed", name: "Gul Ahmed", domain: "gulahmedshop.com", search: "https://www.gulahmedshop.com/search?q=" },
+  { id: "jdot", name: "J.", domain: "junaidjamshed.com", search: "https://www.junaidjamshed.com/search?q=" },
+  { id: "limelight", name: "Limelight", domain: "limelight.pk", search: "https://www.limelight.pk/search?q=" },
+  { id: "outfitters", name: "Outfitters", domain: "outfitters.com.pk", search: "https://www.outfitters.com.pk/search?q=" },
+  { id: "alkaram", name: "Alkaram Studio", domain: "alkaramstudio.com", search: "https://www.alkaramstudio.com/search?q=" },
+  { id: "generation", name: "Generation", domain: "generation.com.pk", search: "https://www.generation.com.pk/search?q=" },
+  { id: "nishat", name: "Nishat Linen", domain: "nishatlinen.com", search: "https://www.nishatlinen.com/search?q=" },
+  { id: "sanasafinaz", name: "Sana Safinaz", domain: "sanasafinaz.com", search: "https://www.sanasafinaz.com/search?q=" },
+  { id: "zeen", name: "Zeen", domain: "zeenwoman.com", search: "https://www.zeenwoman.com/search?q=" },
+  { id: "bonanza", name: "Bonanza Satrangi", domain: "bonanzasatrangi.com", search: "https://www.bonanzasatrangi.com/search?q=" },
+  { id: "mariab", name: "Maria B", domain: "mariab.pk", search: "https://www.mariab.pk/search?q=" },
+  { id: "beechtree", name: "Beechtree", domain: "beechtree.pk", search: "https://www.beechtree.pk/search?q=" },
+  { id: "breakout", name: "Breakout", domain: "breakout.com.pk", search: "https://www.breakout.com.pk/search?q=" },
+  { id: "stylo", name: "Stylo", domain: "stylo.pk", search: "https://www.stylo.pk/search?q=" },
+  { id: "ego", name: "Ego", domain: "wearego.com", search: "https://www.wearego.com/search?q=" },
 ];
 
-// [brand id, product name, category, price in PKR, extra search tags, optional photo URL]
-// Add a photo URL as the 6th value to show a real picture instead of the drawing.
+// [brand id, product name, category, price in PKR, extra search tags, optional photo URL, optional product page URL]
+// Add a photo URL as the 6th value to show a real picture instead of the drawing ("" to skip it).
+// Add the product's own page on the brand's website as the 7th value to link straight to it.
+// Without it, "View on <brand>" opens the brand website's own search for that product.
 const PRODUCTS = [
   ["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle sea animal pendant chain gold"],
   ["sapphire", "Sea Turtle Pendant Necklace", "Jewellery", 2290, "turtle ocean pendant chain silver"],
