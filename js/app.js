@@ -15,7 +15,30 @@ const $ = id => document.getElementById(id);
 
 function saleFor(p) { return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null; }
 function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
-function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : productArt(p); }
+// Your own photos: added on a product page, shrunk to a small JPEG and saved only in this browser.
+// For photos everyone sees, put the picture in images/products/ and add its path as the 6th value in data.js.
+const PHOTO_KEY = "dhoondo-photos";
+let myPhotos = {};
+try { myPhotos = JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { /* storage blocked */ }
+function saveMyPhotos() { try { localStorage.setItem(PHOTO_KEY, JSON.stringify(myPhotos)); return true; } catch (e) { return false; } }
+function addMyPhoto(pid, file) {
+  if (!file || !/^image\//.test(file.type)) { toast("That file isn't a picture. Choose a JPG, PNG or WebP photo."); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const max = 800, k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    const old = myPhotos[pid]; myPhotos[pid] = c.toDataURL("image/jpeg", 0.82);
+    if (!saveMyPhotos()) { old ? myPhotos[pid] = old : delete myPhotos[pid]; toast("This browser is out of space for photos. Remove some of your photos and try again."); return; }
+    Voice.sfx("pop"); Voice.say("Ooh, what a nice photo!"); toast("Photo added. It shows on this device only."); render();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that picture. Try another photo."); };
+  im.src = url;
+}
+function pic(p) {
+  if (myPhotos[p.id]) return `<img src="${myPhotos[p.id]}" alt="${esc(p.name)}" loading="lazy">`;
+  return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : productArt(p);
+}
 // If a photo link doesn't load (wrong address, or the site blocks it), show the drawing instead.
 document.addEventListener("error", e => { const im = e.target; if (im.tagName === "IMG" && im.dataset.pid) im.outerHTML = productArt(items[+im.dataset.pid]); }, true);
 // Links to the real product: Google Images and Google search limited to the brand's own website.
@@ -295,7 +318,9 @@ const views = {
     const more = items.filter(x => x.brand === p.brand && x.id !== p.id).slice(0, 4);
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#brand-${b.id}">${esc(b.name)}</a> / <span>${esc(p.name)}</span></nav>
     <section class="pdp">
-      <div class="pdp-pic">${pic(p)}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+      <div class="pdp-media"><div class="pdp-pic">${pic(p)}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+        <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
+          ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>
       <div class="pdp-info">
         <a class="soldby" href="#brand-${b.id}">${monogram(b, "sm")}<span>Sold by <b>${esc(b.name)}</b></span></a>
         <h1>${esc(p.name)}</h1>
@@ -308,7 +333,7 @@ const views = {
         <ul class="perks"><li>Delivery in 3–5 working days across Pakistan</li><li>Free delivery on orders over Rs 3,000</li><li>Pay by card, JazzCash, Easypaisa or cash on delivery</li><li>7-day exchange through ${esc(b.name)}</li></ul>
         <div class="real-links"><span class="lbl">See the real product</span>
           <div class="rl-row"><a class="btn dark" href="${shopLink(p)}" target="_blank" rel="noopener">${p.url ? "Open this product" : "View it"} on ${esc(b.domain)} ↗</a><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 Real photos ↗</a></div>
-          <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} The picture above is a drawing.</p></div>
+          <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} ${myPhotos[p.id] ? "The picture above is your own photo." : p.img ? "" : "The picture above is a drawing."}</p></div>
       </div>
     </section>
     ${styleWith(p)}
@@ -586,6 +611,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
+  else if (a === "photo-del") { delete myPhotos[pid]; saveMyPhotos(); toast("Your photo was removed. The drawing is back."); render(); }
   else if (a === "occ") { ui.occasion = t.dataset.occ; render(); }
   else if (a === "save-look") {
     if (!ensureProfile()) return;
@@ -641,6 +667,7 @@ document.addEventListener("change", e => {
   if (id === "f-brand") { ui.brand = e.target.value; render(); }
   else if (id === "f-sort") { ui.sort = e.target.value; render(); }
   else if (id === "f-sale") { ui.saleOnly = e.target.checked; render(); }
+  else if (e.target.dataset.photo) addMyPhoto(+e.target.dataset.photo, e.target.files[0]);
   else if (id === "s-voice") Voice.setMuted(!e.target.checked);
   else if (id === "s-music") { Voice.setMusic(e.target.checked); render(); }
 });

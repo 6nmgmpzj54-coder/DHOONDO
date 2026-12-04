@@ -489,6 +489,11 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 
 .plink { font-size: .78rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; width: max-content; }
 .real-links { display: grid; gap: 8px; }
+.pdp-media { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.my-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.my-photo .btn { cursor: pointer; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.my-photo:focus-within label { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rl-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rl-row .btn { white-space: normal; height: auto; min-height: 40px; padding: 8px 14px; text-align: left; }
 .empty.with-buddy { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; flex-wrap: wrap; }
