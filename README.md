@@ -10,15 +10,15 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
 
 ## Features
 
-- **Meet Dhoondo:** the app's character is a shopping bag with eyes, a waving hand and a magnifying glass. Dhoondo bobs, blinks, looks around and waves.
-  - **Opening animation:** Dhoondo drops in and waves, the name rises letter by letter and a loading bar fills. Then Dhoondo calls out "Dhoondo!" and says "Salam! What should I dhoondo for you?", with its mouth moving and its words in a speech bubble over its head. The opening screen stays until Dhoondo finishes talking (tap again to skip). Browsers only allow sound after you tap, so the opening screen shows a "Tap to start" button and Dhoondo speaks when you tap it. If your browser already allows sound for the site, Dhoondo speaks straight away with no tap needed.
-  - **Sale animation:** when a brand you follow has a sale, Dhoondo jumps up holding a SALE sign with the discount, in a burst of confetti, with a "Shop the sale" button.
-  - **Always there:** Dhoondo greets you on the home page and sits in the corner of every page. Tap Dhoondo to see the next sale. A red "!" means a brand you follow has a sale.
-  - **Can't find it:** when a search finds nothing, a sad Dhoondo keeps searching.
-  - **Dhoondo talks and makes sounds:** after your first tap or key press (browsers don't allow sound before that), Dhoondo says "Salam! What should I dhoondo for you?" in a cute, high cartoon voice (using your name if you have a profile), tells you what a search found ("I found 2 matches for jhumka, from 2 brands!"), sounds sad when nothing matches, and cheers out loud when a sale pops up. Its mouth moves while it talks and the words appear in a speech bubble. There are cartoon sound effects too: a boing when you tap Dhoondo, a pop for the wishlist, a ka-ching when you add to cart and a ta-da for sales. The voice is the browser's built-in text-to-speech, and the sounds are made in the browser, so there are no sound files to download.
+- **Meet Dhoondu:** the app's character is called **Dhoondu**, a shopping bag with eyes, a waving hand and a magnifying glass. Dhoondu bobs, blinks, looks around and waves.
+  - **Opening animation:** Dhoondu drops in and waves, the name rises letter by letter and a loading bar fills. Then Dhoondu calls out "Dhoondo!" and says "Salam! I'm Dhoondu. What should I dhoondo for you?", with its mouth moving and its words in a speech bubble over its head. The opening screen stays until Dhoondu finishes talking (tap again to skip). Browsers only allow sound after you tap, so the opening screen shows a "Tap to start" button and Dhoondu speaks when you tap it. If your browser already allows sound for the site, Dhoondu speaks straight away with no tap needed.
+  - **Sale animation:** when a brand you follow has a sale, Dhoondu jumps up holding a SALE sign with the discount, in a burst of confetti, with a "Shop the sale" button.
+  - **Always there:** Dhoondu greets you on the home page and sits in the corner of every page. Tap Dhoondu to see the next sale. A red "!" means a brand you follow has a sale.
+  - **Can't find it:** when a search finds nothing, a sad Dhoondu keeps searching.
+  - **Dhoondu talks and makes sounds:** after your first tap or key press (browsers don't allow sound before that), Dhoondu says "Salam! I'm Dhoondu. What should I dhoondo for you?" in a cute, high cartoon voice (using your name if you have a profile), tells you what a search found ("I found 2 matches for jhumka, from 2 brands!"), sounds sad when nothing matches, and cheers out loud when a sale pops up. Its mouth moves while it talks and the words appear in a speech bubble. There are cartoon sound effects too: a boing when you tap Dhoondu, a pop for the wishlist, a ka-ching when you add to cart and a ta-da for sales. The voice is the browser's built-in text-to-speech, and the sounds are made in the browser, so there are no sound files to download.
   - **Voice:** a cute, natural-sounding childlike voice, used for the greeting, search results and sale announcements. It uses the most natural voice your device has: Microsoft Edge's child voice "Ana" is the best, then other natural online voices (Edge, Chrome), then the device's built-in voices, with a gentle pitch lift.
-  - **Background music:** soft, original tunes made in code play gently in the background once sound is allowed: Music box, Happy bounce, Sleepy lullaby and Desi flute. Turn music on or off and pick a melody under **Profile → Sound and music**; your choice is saved on this device. Music gets quieter while Dhoondo talks and pauses when you switch to another tab.
-  - **Mute button:** the small speaker button above Dhoondo turns the voice, sounds and music off or on. The app remembers your choice on this device.
+  - **Background music:** soft, original tunes made in code play gently in the background once sound is allowed: Music box, Happy bounce, Sleepy lullaby and Desi flute. Turn music on or off and pick a melody under **Profile → Sound and music**; your choice is saved on this device. Music gets quieter while Dhoondu talks and pauses when you switch to another tab.
+  - **Mute button:** the small speaker button above Dhoondu turns the voice, sounds and music off or on. The app remembers your choice on this device.
   - Animations are turned off for people who choose reduced motion.
 - **One search across 17 brands:** Khaadi, Sapphire, Gul Ahmed, J., Limelight, Outfitters, Alkaram Studio, Generation, Nishat Linen, Sana Safinaz, Zeen, Bonanza Satrangi, Maria B, Beechtree, Breakout, Stylo, Ego.
 - **Spelling correction:** `neckless` → necklace, `jhumki` → jhumka, `perfum` → perfume, plus Urdu words like `churiyan` → bangles and `kachua` → turtle.
@@ -49,8 +49,8 @@ dhoondo/
 ├── js/
 │   ├── data.js     # brands (with website search links), products, spelling fixes, sales, sizes
 │   ├── art.js      # draws the product pictures (SVG)
-│   ├── mascot.js   # Dhoondo the character + the sale animation
-│   ├── voice.js    # Dhoondo's voice, sound effects and mute button
+│   ├── mascot.js   # Dhoondu the character + the sale animation
+│   ├── voice.js    # Dhoondu's voice, sound effects, music and mute button
 │   ├── store.js    # user profiles saved on this device
 │   └── app.js      # search, pages, trending, alerts, cart, checkout
 ├── product-links.md  # every product and its link on the brand's website

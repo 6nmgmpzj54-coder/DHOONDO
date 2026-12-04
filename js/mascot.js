@@ -8,7 +8,7 @@ function mascot(opts = {}) {
       <text x="126" y="20" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-weight="800" font-size="22" fill="#2b1a22">SALE</text>
       <text x="126" y="39" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-weight="800" font-size="14" fill="#e11d74">${opts.sign}</text>
       <path d="M150 46 L156 70" stroke="#2b1a22" stroke-width="5" stroke-linecap="round"/></g>` : "";
-  return `<svg class="mascot${opts.sad ? " sad" : ""}" viewBox="0 -10 220 240" role="img" aria-label="Dhoondo, the app's shopping bag character">
+  return `<svg class="mascot${opts.sad ? " sad" : ""}" viewBox="0 -10 220 240" role="img" aria-label="Dhoondu, Dhoondo's shopping bag character">
     <ellipse class="m-shadow" cx="104" cy="222" rx="54" ry="8" fill="#000" opacity=".15"/>
     <g class="m-all">
       <g class="m-feet" fill="#8c1450" stroke="#2b1a22" stroke-width="4"><ellipse cx="80" cy="208" rx="16" ry="9"/><ellipse cx="128" cy="208" rx="16" ry="9"/></g>

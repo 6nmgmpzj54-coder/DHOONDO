@@ -186,7 +186,7 @@ const Voice = (() => {
     if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); setTimeout(done, 1500); return; }
     if (!opts.queue) synth.cancel();
     // Spell "dhoondo" the way it sounds, so the voice says it right.
-    const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe"));
+    const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe").replace(/\bdhoondu\b/gi, "dhoon-doo"));
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-GB";
     // A gentle lift keeps natural voices sweet and childlike without sounding like a chipmunk or a robot.
@@ -219,8 +219,8 @@ const Voice = (() => {
   function paintButton() {
     const btn = document.getElementById("buddy-mute"); if (!btn) return;
     btn.setAttribute("aria-pressed", String(muted));
-    btn.setAttribute("aria-label", muted ? "Turn Dhoondo's voice and music on" : "Mute Dhoondo and the music");
-    btn.title = muted ? "Sound off: tap to hear Dhoondo and the music" : "Sound on: tap to mute Dhoondo and the music";
+    btn.setAttribute("aria-label", muted ? "Turn Dhoondu's voice and music on" : "Mute Dhoondu and the music");
+    btn.title = muted ? "Sound off: tap to hear Dhoondu and the music" : "Sound on: tap to mute Dhoondu and the music";
     btn.innerHTML = muted
       ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`
       : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;

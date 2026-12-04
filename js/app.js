@@ -198,7 +198,7 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salam! What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondo's sale picks">${mascot()}</button></div>
+      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salam! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondu's sale picks">${mascot()}</button></div>
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
 
@@ -243,7 +243,7 @@ const views = {
         : shown.length ? `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
-    ${shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondo couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`;
+    ${shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`;
   },
 
   trending() {
@@ -405,11 +405,11 @@ const views = {
         <section class="panel"><h2>Sale alerts</h2><p class="muted">Following ${me.following.length} brand${me.following.length === 1 ? "" : "s"}.</p><div class="follow-grid">${BRANDS.map(followChip).join("")}</div>
           ${me.browserAlerts ? `<p class="muted small">Phone and desktop alerts are on.</p>` : `<button class="btn" type="button" data-act="alerts">Turn on phone and desktop alerts</button>`}</section>
         <section class="panel sound-set"><h2>Sound and music</h2>
-          <label class="toggle" for="s-voice"><input id="s-voice" type="checkbox"${Voice.muted ? "" : " checked"}> Dhoondo's voice and sound effects</label>
+          <label class="toggle" for="s-voice"><input id="s-voice" type="checkbox"${Voice.muted ? "" : " checked"}> Dhoondu's voice and sound effects</label>
           <label class="toggle" for="s-music"><input id="s-music" type="checkbox"${Voice.musicPref && !Voice.muted ? " checked" : ""}${Voice.muted ? " disabled" : ""}> Background music</label>
           <p class="lbl">Background melody</p>
           <div class="melodies" role="radiogroup" aria-label="Background melody">${Voice.melodies.map((n, i) => `<button type="button" class="chip${Voice.melody === i ? " on" : ""}" role="radio" aria-checked="${Voice.melody === i}" data-act="melody" data-i="${i}">${Voice.melody === i ? "♪ " : ""}${esc(n)}</button>`).join("")}</div>
-          <p class="muted small">${Voice.muted ? "All sound is off. Turn on Dhoondo's voice to hear music too." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
+          <p class="muted small">${Voice.muted ? "All sound is off. Turn on Dhoondu's voice to hear music too." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
       </div>
     </div>
     <section class="panel" id="orders"><h2>Orders</h2>${me.orders.length ? me.orders.slice().reverse().map(o => `<a class="order-row" href="#order-${o.id}"><b>${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleDateString("en-PK")} · ${o.items.reduce((s, i) => s + i.qty, 0)} items</span><b>${fmt(o.total)}</b></a>`).join("") : `<p class="muted">No orders yet.</p>`}</section>
@@ -664,7 +664,7 @@ $("buddy-art").innerHTML = mascot();
 // Dhoondo calls out its own name, then says salam. Also used the first time the person taps or types.
 // On the opening screen its words also appear in a bubble over its head.
 function greet(onDone) {
-  const me = Store.me(), name = me && !me.guest ? " " + me.name : "", line = `Salam${name}! What should I dhoondo for you?`;
+  const me = Store.me(), name = me && !me.guest ? " " + me.name : "", line = `Salam${name}! I'm Dhoondu. What should I dhoondo for you?`;
   const sp = document.querySelector("#splash .sp-say"), show = t => { if (sp) { sp.textContent = t; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); } };
   Voice.sfx("jingle");
   show("Dhoondo!");
