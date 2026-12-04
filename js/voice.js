@@ -17,8 +17,9 @@ const Voice = (() => {
     if (!synth) return;
     const vs = synth.getVoices(); if (!vs.length) return;
     const en = vs.filter(v => /^en/i.test(v.lang));
-    // For a cute cartoon sound, try a child voice first, then light, bright voices.
-    const cute = [/\bAna\b/i, /Junior/i, /Aria|Jenny/i, /Samantha/i, /Google UK English Female/i, /Google US English/i, /Zira/i, /Veena|Heera/i, /Karen|Tessa|Moira|Fiona/i, /female/i];
+    // A playful young-boy cartoon voice: a kid's voice where the device has one, otherwise
+    // a boy-like voice raised to the highest pitch (see say()), then any voice.
+    const cute = [/Junior/i, /Rishi/i, /Guy|Christopher|Eric|Andrew/i, /Google UK English Male/i, /David/i, /Mark/i, /Daniel|Alex|Fred/i, /\bmale\b/i, /\bAna\b/i, /Zira|Samantha|Google US English/i];
     voice = cute.map(r => en.find(v => r.test(v.name))).find(Boolean) || en.find(v => /en-(IN|GB|US)/i.test(v.lang)) || en[0] || vs[0];
   }
   if (synth) { pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice); }
@@ -50,7 +51,48 @@ const Voice = (() => {
     babble(n = 6) { for (let i = 0; i < n; i++) { const f = 380 + Math.random() * 360; tone("square", f, f * (Math.random() > .5 ? 1.3 : 0.8), i * 0.11, 0.08, 0.05); } },
   };
 
+  // Background music: a soft, original music-box tune made in code, looping gently.
+  // It gets quieter while Dhoondo talks, stops when muted and pauses when the tab is hidden.
+  const TUNE = [64, 67, 69, 67, 64, 62, 60, 62, 64, 67, 69, 72, 69, 67, 64, 67, 62, 64, 67, 64, 62, 60, 62, 64, 60, 62, 64, 67, 64, 62, 60, 0];
+  const BASS = [48, 45, 41, 43];
+  const STEP = 0.3, MUSIC_VOL = 0.05;
+  let musicGain = null, musicTimer = null, nextAt = 0, stepNo = 0;
+  function note(midi, at, len, vol, type) {
+    const c = ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g).connect(musicGain); o.start(at); o.stop(at + len + 0.05);
+  }
+  function startMusic() {
+    if (muted || !unlocked || musicTimer || document.hidden) return;
+    const c = audio(); if (!c) return;
+    if (!musicGain) { musicGain = c.createGain(); musicGain.connect(c.destination); }
+    musicGain.gain.cancelScheduledValues(c.currentTime);
+    musicGain.gain.setValueAtTime(0.0001, c.currentTime); musicGain.gain.exponentialRampToValueAtTime(MUSIC_VOL, c.currentTime + 2);
+    nextAt = c.currentTime + 0.1;
+    musicTimer = setInterval(() => {
+      while (nextAt < ctx.currentTime + 0.6) {
+        const i = stepNo % TUNE.length;
+        if (TUNE[i]) { note(TUNE[i] + 12, nextAt, 0.9, 0.5, "sine"); note(TUNE[i] + 24, nextAt, 0.25, 0.08, "triangle"); }
+        if (i % 8 === 0) note(BASS[(i / 8) % 4], nextAt, STEP * 7, 0.35, "triangle");
+        if (i % 8 === 4) note(BASS[Math.floor(i / 8) % 4] + 7, nextAt, STEP * 3, 0.2, "sine");
+        nextAt += STEP; stepNo++;
+      }
+    }, 150);
+  }
+  function stopMusic() {
+    clearInterval(musicTimer); musicTimer = null;
+    if (musicGain && ctx) { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2); }
+  }
+  function duck(on) {
+    if (!musicGain || !ctx || !musicTimer) return;
+    musicGain.gain.cancelScheduledValues(ctx.currentTime);
+    musicGain.gain.setTargetAtTime(on ? MUSIC_VOL * 0.3 : MUSIC_VOL, ctx.currentTime, on ? 0.1 : 0.6);
+  }
+  document.addEventListener("visibilitychange", () => document.hidden ? stopMusic() : startMusic());
+
   function talking(on, ms) {
+    duck(on);
     clearTimeout(talkTimer);
     document.body.classList.toggle("dh-talking", on);
     if (on && ms) talkTimer = setTimeout(() => talking(false), ms);
@@ -80,7 +122,7 @@ const Voice = (() => {
     const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe"));
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-GB";
-    u.pitch = opts.pitch || 2; u.rate = opts.rate || 1.15; u.volume = 1;
+    u.pitch = opts.pitch || 2; u.rate = opts.rate || 1.12; u.volume = 1;
     u.onstart = () => talking(true);
     u.onend = u.onerror = () => { talking(false); done(); };
     // Some browsers never fire onend: stop the mouth after a safe guess.
@@ -93,7 +135,7 @@ const Voice = (() => {
   // Returns true if this one does, so Dhoondo can talk as soon as the app opens.
   function tryAutoplay() {
     if (unlocked) return true;
-    try { const c = audio(); if (c && c.state === "running") { unlocked = true; return true; } } catch (e) { /* no audio */ }
+    try { const c = audio(); if (c && c.state === "running") { unlocked = true; startMusic(); return true; } } catch (e) { /* no audio */ }
     return false;
   }
 
@@ -102,14 +144,14 @@ const Voice = (() => {
   function setMuted(m) {
     muted = m;
     try { localStorage.setItem(KEY, m ? "off" : "on"); } catch (e) { /* ignore */ }
-    if (m) stop();
+    if (m) { stop(); stopMusic(); } else startMusic();
     paintButton();
   }
   function paintButton() {
     const btn = document.getElementById("buddy-mute"); if (!btn) return;
     btn.setAttribute("aria-pressed", String(muted));
-    btn.setAttribute("aria-label", muted ? "Turn Dhoondo's voice on" : "Mute Dhoondo");
-    btn.title = muted ? "Sound off: tap to hear Dhoondo" : "Sound on: tap to mute Dhoondo";
+    btn.setAttribute("aria-label", muted ? "Turn Dhoondo's voice and music on" : "Mute Dhoondo and the music");
+    btn.title = muted ? "Sound off: tap to hear Dhoondo and the music" : "Sound on: tap to mute Dhoondo and the music";
     btn.innerHTML = muted
       ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`
       : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
@@ -121,7 +163,7 @@ const Voice = (() => {
     if (unlocked) return;
     unlocked = true;
     removeEventListener("pointerdown", unlock, true); removeEventListener("keydown", unlock, true);
-    audio();
+    audio(); startMusic();
     if (e && e.target && e.target.closest && e.target.closest("#buddy-mute")) return;
     // Wait for the tap to finish, so the hello knows about a profile just made, and stays quiet if the tap already made Dhoondo talk.
     setTimeout(() => { if (!spoke && typeof Voice.onFirstTouch === "function") Voice.onFirstTouch(); }, 350);
@@ -137,5 +179,5 @@ const Voice = (() => {
   });
   document.addEventListener("DOMContentLoaded", paintButton);
 
-  return { sfx, say, stop, tryAutoplay, get muted() { return muted; }, onFirstTouch: null };
+  return { sfx, say, stop, tryAutoplay, get muted() { return muted; }, get musicOn() { return !!musicTimer; }, get voiceName() { return voice ? voice.name : ""; }, onFirstTouch: null };
 })();
