@@ -15,7 +15,9 @@ const $ = id => document.getElementById(id);
 
 function saleFor(p) { return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null; }
 function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
-function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : productArt(p); }
+function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : productArt(p); }
+// If a photo link doesn't load (wrong address, or the site blocks it), show the drawing instead.
+document.addEventListener("error", e => { const im = e.target; if (im.tagName === "IMG" && im.dataset.pid) im.outerHTML = productArt(items[+im.dataset.pid]); }, true);
 // Links to the real product: Google Images and Google search limited to the brand's own website.
 const photosLink = p => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
 // The product on the brand's own website: its exact page if data.js has one, otherwise the site's own search for it.
