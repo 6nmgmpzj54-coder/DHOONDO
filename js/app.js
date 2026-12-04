@@ -469,6 +469,7 @@ const views = {
         <section class="panel"><h2>Saved cards</h2>${me.cards.length ? me.cards.map((c, i) => `<div class="saved-card"><span><b>${c.brand} •••• ${c.last4}</b><span class="muted">Expires ${c.exp}</span></span><button class="link" type="button" data-act="card-del" data-i="${i}">Remove</button></div>`).join("") : `<p class="muted">No saved cards. You can save one at checkout.</p>`}</section>
         <section class="panel"><h2>Sale alerts</h2><p class="muted">Following ${me.following.length} brand${me.following.length === 1 ? "" : "s"}.</p><div class="follow-grid">${BRANDS.map(followChip).join("")}</div>
           ${me.browserAlerts ? `<p class="muted small">Phone and desktop alerts are on.</p>` : `<button class="btn" type="button" data-act="alerts">Turn on phone and desktop alerts</button>`}</section>
+        <section class="panel get-app"><h2>Get the app</h2>${installHelp()}</section>
         <section class="panel sound-set"><h2>Sound and music</h2>
           <label class="toggle" for="s-voice"><input id="s-voice" type="checkbox"${Voice.muted ? "" : " checked"}> Dhoondu's voice and sound effects</label>
           <label class="toggle" for="s-music"><input id="s-music" type="checkbox"${Voice.musicPref && !Voice.muted ? " checked" : ""}${Voice.muted ? " disabled" : ""}> Background music</label>
@@ -609,6 +610,7 @@ document.addEventListener("click", e => {
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
   else if (a === "photo-del") { delete myPhotos[pid]; saveMyPhotos(); toast("Your photo was removed. The drawing is back."); render(); }
+  else if (a === "install" && installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); }
   else if (a === "occ") { ui.occasion = t.dataset.occ; render(); }
   else if (a === "save-look") {
     if (!ensureProfile()) return;
@@ -762,6 +764,22 @@ function splash(done) {
     s.querySelector(".sp-skip").textContent = "Tap to start";
     s.addEventListener("click", () => { if (s.classList.contains("talk")) end(); else talkThenEnd(); });
   }
+}
+
+/* ================= install as an app ================= */
+// Browsers that support it (Chrome, Edge, Samsung Internet) give us an install prompt to show on a tap.
+let installPrompt = null;
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (route().name === "profile") render(); });
+addEventListener("appinstalled", () => { installPrompt = null; toast("Dhoondo is installed! Find it on your home screen."); Voice.say("Yay! Now I live on your home screen!"); if (route().name === "profile") render(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+function installHelp() {
+  if (isInstalled()) return `<p class="muted">You're using the installed Dhoondo app. 🎉</p>`;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<p class="muted">Install Dhoondo to get its own icon on your phone or computer. It opens full screen like a normal app, and works without internet for pages you've already visited.</p>
+    ${installPrompt ? `<button class="btn primary" type="button" data-act="install">⬇ Install Dhoondo</button>`
+      : ios ? `<p class="small"><b>On iPhone or iPad:</b> open this site in Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p>`
+      : `<p class="small"><b>On Android:</b> open the browser menu (⋮) and tap <b>Install app</b> or <b>Add to Home screen</b>.<br><b>On a computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.</p>`}`;
 }
 
 $("buddy-art").innerHTML = mascot();
