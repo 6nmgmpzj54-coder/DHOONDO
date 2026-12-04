@@ -114,7 +114,7 @@ function addToCart(pid, size, qty = 1) {
   const p = items[pid];
   if (SIZES[p.category] && !size) { location.hash = "#product-" + pid; toast("Pick a size first."); return; }
   Store.update(me => { const ex = me.cart.find(c => c.pid === pid && c.size === (size || "")); ex ? ex.qty += qty : me.cart.push({ pid, size: size || "", qty }); });
-  flyToCart(); Voice.sfx("cart"); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
+  flyToCart(); Voice.sfx("cart"); setTimeout(() => Voice.say("Added to your cart!", { clip: "cart", bubble: false }), 450); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
 }
 // The product picture shrinks and flies in an arc into the cart icon.
 function flyToCart() {
@@ -404,6 +404,12 @@ const views = {
         <section class="panel"><h2>Saved cards</h2>${me.cards.length ? me.cards.map((c, i) => `<div class="saved-card"><span><b>${c.brand} •••• ${c.last4}</b><span class="muted">Expires ${c.exp}</span></span><button class="link" type="button" data-act="card-del" data-i="${i}">Remove</button></div>`).join("") : `<p class="muted">No saved cards. You can save one at checkout.</p>`}</section>
         <section class="panel"><h2>Sale alerts</h2><p class="muted">Following ${me.following.length} brand${me.following.length === 1 ? "" : "s"}.</p><div class="follow-grid">${BRANDS.map(followChip).join("")}</div>
           ${me.browserAlerts ? `<p class="muted small">Phone and desktop alerts are on.</p>` : `<button class="btn" type="button" data-act="alerts">Turn on phone and desktop alerts</button>`}</section>
+        <section class="panel sound-set"><h2>Sound and music</h2>
+          <label class="toggle" for="s-voice"><input id="s-voice" type="checkbox"${Voice.muted ? "" : " checked"}> Dhoondo's voice and sound effects</label>
+          <label class="toggle" for="s-music"><input id="s-music" type="checkbox"${Voice.musicPref && !Voice.muted ? " checked" : ""}${Voice.muted ? " disabled" : ""}> Background music</label>
+          <p class="lbl">Background melody</p>
+          <div class="melodies" role="radiogroup" aria-label="Background melody">${Voice.melodies.map((n, i) => `<button type="button" class="chip${Voice.melody === i ? " on" : ""}" role="radio" aria-checked="${Voice.melody === i}" data-act="melody" data-i="${i}">${Voice.melody === i ? "♪ " : ""}${esc(n)}</button>`).join("")}</div>
+          <p class="muted small">${Voice.muted ? "All sound is off. Turn on Dhoondo's voice to hear music too." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
       </div>
     </div>
     <section class="panel" id="orders"><h2>Orders</h2>${me.orders.length ? me.orders.slice().reverse().map(o => `<a class="order-row" href="#order-${o.id}"><b>${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleDateString("en-PK")} · ${o.items.reduce((s, i) => s + i.qty, 0)} items</span><b>${fmt(o.total)}</b></a>`).join("") : `<p class="muted">No orders yet.</p>`}</section>
@@ -481,9 +487,9 @@ function talkSearch() {
   const q = ui.q.trim(); if (!q) return;
   const r = search(q, ui), n = r.exact.length, k = new Set(r.exact.map(p => p.brand)).size, label = r.label || q;
   const fix = r.corrected ? `Did you mean ${r.corrected}? ` : "";
-  if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`); }
-  else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`); }
-  else { Voice.sfx("sad"); Voice.say(`Oh no! I couldn't find ${label}. Try a shorter word.`); }
+  if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`, { clip: "found" }); }
+  else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`, { clip: "related" }); }
+  else { Voice.sfx("sad"); Voice.say(`Oh no! I couldn't find ${label}. Try another word.`, { clip: "notfound" }); }
 }
 
 document.addEventListener("click", e => {
@@ -514,6 +520,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
+  else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
   else if (a === "buddy") { Voice.sfx("boing"); nextSale(); }
   else if (a === "pay") { ui.checkout.pay = t.value; render(); }
   else if (a === "del") { ui.checkout.delivery = t.value; render(); }
@@ -554,7 +561,11 @@ document.addEventListener("change", e => {
   if (id === "f-brand") { ui.brand = e.target.value; render(); }
   else if (id === "f-sort") { ui.sort = e.target.value; render(); }
   else if (id === "f-sale") { ui.saleOnly = e.target.checked; render(); }
+  else if (id === "s-voice") Voice.setMuted(!e.target.checked);
+  else if (id === "s-music") { Voice.setMusic(e.target.checked); render(); }
 });
+// Keep the Profile page's sound settings in step with the speaker button.
+Voice.onChange = () => { if (route().name === "profile") render(); };
 
 /* ================= card form + order ================= */
 function luhn(num) { let s = 0, alt = false; for (let i = num.length - 1; i >= 0; i--) { let d = +num[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; }
@@ -657,8 +668,8 @@ function greet(onDone) {
   const sp = document.querySelector("#splash .sp-say"), show = t => { if (sp) { sp.textContent = t; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); } };
   Voice.sfx("jingle");
   show("Dhoondo!");
-  Voice.say("Dhoondo!", { pitch: 2, rate: 0.95, bubble: !sp, onend: () => show(line) });
-  Voice.say(line, { queue: true, bubble: !sp, onend: onDone });
+  Voice.say("Dhoondo!", { clip: "dhoondo", rate: 0.95, bubble: !sp, onend: () => show(line) });
+  Voice.say(line, { clip: "salam", queue: true, bubble: !sp, onend: onDone });
 }
 Voice.onFirstTouch = greet;
 render();

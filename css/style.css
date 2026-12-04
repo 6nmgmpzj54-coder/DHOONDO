@@ -458,6 +458,9 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 @keyframes talk { 0% { transform: scaleY(.35); } 100% { transform: scaleY(1.6); } }
 @keyframes talkSad { 0% { transform: scaleY(-.4) translateY(-4px); } 100% { transform: scaleY(-1.3) translateY(-4px); } }
 #buddy-mute { position: fixed; z-index: 41; right: calc(max(18px, env(safe-area-inset-right)) + 19px); bottom: 104px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); display: grid; place-items: center; padding: 0; cursor: pointer; animation: fade .5s 3.4s both; transition: opacity .2s; }
+.sound-set { display: grid; gap: 10px; justify-items: start; }
+.sound-set .lbl { margin: 6px 0 0; font-weight: 700; font-size: .85rem; }
+.melodies { display: flex; flex-wrap: wrap; gap: 8px; }
 #buddy-mute svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #buddy-mute svg path:first-child { fill: currentColor; }
 #buddy-mute[aria-pressed="true"] { color: var(--muted); }
