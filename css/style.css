@@ -517,6 +517,13 @@ body:has(#sale-pop:not([hidden])) #buddy { opacity: 0; pointer-events: none; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 40% { opacity: 1; transform: scale(1) rotate(45deg); } 60% { opacity: 1; transform: scale(1) rotate(60deg); } 80% { opacity: 0; transform: scale(.2) rotate(90deg); } }
 @keyframes shine { 0%, 62% { transform: skewX(-18deg) translateX(0); } 85%, 100% { transform: skewX(-18deg) translateX(360px); } }
 
+.art .floor { transform-origin: 100px 180px; animation: floor 3.2s ease-in-out infinite; }
+@keyframes floor { 0%, 100% { transform: scaleX(1); opacity: .22; } 50% { transform: scaleX(.88); opacity: .15; } }
+.art.paused, .art.paused * { animation-play-state: paused !important; }
+/* 3D tilt that follows the pointer, like turning a real product in your hand */
+.pimg, .pdp-pic { transform: perspective(700px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform .25s ease-out; will-change: transform; }
+.pimg::after, .pdp-pic::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.35), transparent 55%); opacity: var(--go, 0); transition: opacity .25s; }
+
 /* add-to-cart: the picture flies to the cart */
 .fly { position: fixed; z-index: 90; border-radius: 16px; overflow: hidden; pointer-events: none; box-shadow: var(--shadow-lg); }
 .fly svg, .fly img { width: 100%; height: 100%; }

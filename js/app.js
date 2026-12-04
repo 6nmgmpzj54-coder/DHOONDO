@@ -447,10 +447,27 @@ function render() {
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.name || (r.name === "orders" && a.dataset.nav === "profile")));
   bumpBadges();
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
+  watchArt();
   if (r.name === "checkout") wireCard();
   if (r.name === "orders") document.getElementById("orders")?.scrollIntoView();
 }
 addEventListener("hashchange", render);
+
+// Pause product animations that are off screen, so long pages stay smooth.
+const artObserver = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("paused", !e.isIntersecting)), { rootMargin: "100px" }) : null;
+function watchArt() { if (artObserver) document.querySelectorAll("#view svg.art").forEach(el => artObserver.observe(el)); }
+
+// Tilt a product picture towards the pointer, with a moving light reflection.
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest && e.target.closest(".pimg, .pdp-pic"); if (!el || e.pointerType === "touch" || reduceMotion) return;
+  const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  el.style.setProperty("--ty", ((x - 0.5) * 16).toFixed(1) + "deg"); el.style.setProperty("--tx", ((0.5 - y) * 16).toFixed(1) + "deg");
+  el.style.setProperty("--gx", (x * 100).toFixed(0) + "%"); el.style.setProperty("--gy", (y * 100).toFixed(0) + "%"); el.style.setProperty("--go", 1);
+});
+document.addEventListener("pointerout", e => {
+  const el = e.target.closest && e.target.closest(".pimg, .pdp-pic"); if (!el || el.contains(e.relatedTarget)) return;
+  ["--tx", "--ty", "--go"].forEach(v => el.style.removeProperty(v));
+});
 
 /* ================= events ================= */
 function ensureProfile() { if (Store.me()) return true; openProfileModal(); return false; }

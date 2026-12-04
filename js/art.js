@@ -9,6 +9,38 @@ const PALETTES = [
   ["#e0f2fe", "#0e7490", "#f43f5e"], ["#fce7f3", "#9d174d", "#10b981"],
 ];
 
+// Shared gradients and lighting filters, added to the page once. They give the drawings
+// studio lighting: shiny metal, pearls, glossy gems, woven fabric and soft shadows.
+const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="dh-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".28" stop-color="#e5b53e"/><stop offset=".5" stop-color="#a5731a"/><stop offset=".72" stop-color="#f7da80"/><stop offset="1" stop-color="#94640f"/></linearGradient>
+  <linearGradient id="dh-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#c8ccd4"/><stop offset=".52" stop-color="#868b95"/><stop offset=".75" stop-color="#eef0f4"/><stop offset="1" stop-color="#767b85"/></linearGradient>
+  <radialGradient id="dh-pearl" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f6efe9"/><stop offset=".8" stop-color="#dcd0c8"/><stop offset="1" stop-color="#b9ada5"/></radialGradient>
+  <linearGradient id="dh-studio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>
+  <radialGradient id="dh-spot" cx=".42" cy=".38" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="dh-vignette" cx=".5" cy=".45" r=".78"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
+  <linearGradient id="dh-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset=".82" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+  <filter id="dh-blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="dh-shiny" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/>
+    <feSpecularLighting in="b" surfaceScale="5" specularConstant="1.2" specularExponent="24" lighting-color="#ffffff" result="s"><fePointLight x="50" y="20" z="110"/></feSpecularLighting>
+    <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".9" k4="0" result="lit"/>
+    <feDropShadow in="lit" dx="1" dy="5" stdDeviation="3.5" flood-color="#000" flood-opacity=".28"/>
+  </filter>
+  <filter id="dh-fabric" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 .62" result="weave"/>
+    <feComposite in="weave" in2="SourceAlpha" operator="in" result="tex"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
+    <feDiffuseLighting in="b" surfaceScale="4" diffuseConstant="1.15" lighting-color="#ffffff" result="d"><feDistantLight azimuth="230" elevation="58"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0" result="shaded"/>
+    <feComposite in="tex" in2="shaded" operator="over" result="t"/>
+    <feComposite in="t" in2="SourceAlpha" operator="in" result="t2"/>
+    <feDropShadow in="t2" dx="1" dy="6" stdDeviation="4" flood-color="#000" flood-opacity=".22"/>
+  </filter>
+</defs></svg>`;
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => document.body.insertAdjacentHTML("afterbegin", ART_DEFS));
+
 function artType(name, category) {
   const n = name.toLowerCase();
   const rules = [
@@ -26,7 +58,9 @@ function artType(name, category) {
 
 const turtle = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="14" ry="11" fill="${c}" stroke="#2b1a22" stroke-width="2"/><path d="M-7 -4 L0 -8 L7 -4 L7 4 L0 8 L-7 4 Z" fill="none" stroke="#2b1a22" stroke-width="1.5"/><circle cx="0" cy="-15" r="5" fill="${c}" stroke="#2b1a22" stroke-width="2"/><g fill="${c}" stroke="#2b1a22" stroke-width="1.5"><ellipse cx="-14" cy="-8" rx="5" ry="3"/><ellipse cx="14" cy="-8" rx="5" ry="3"/><ellipse cx="-13" cy="9" rx="5" ry="3"/><ellipse cx="13" cy="9" rx="5" ry="3"/></g></g>`;
 
+const METAL_TYPES = ["necklace", "earrings", "bangles", "rings", "anklet", "tikka", "watch"];
 function drawItem(type, name, [bg, a, b]) {
+  if (METAL_TYPES.includes(type)) a = /silver|oxidised/i.test(name) ? "url(#dh-silver)" : "url(#dh-gold)";
   const o = `stroke="#2b1a22" stroke-width="3" stroke-linejoin="round"`;
   const isTurtle = /turtle/i.test(name) && type !== "sweater";
   const embroidery = (x, y, w) => Array.from({ length: Math.max(2, Math.floor(w / 14)) }, (_, i) => `<circle cx="${x + 7 + i * 14}" cy="${y}" r="3" fill="${b}"/>`).join("");
@@ -35,13 +69,13 @@ function drawItem(type, name, [bg, a, b]) {
       const pend = isTurtle ? turtle(100, 132, 1.25, b) : /heart|locket/i.test(name) ? `<path d="M100 150 C70 128 78 108 92 112 C97 113 100 118 100 120 C100 118 103 113 108 112 C122 108 130 128 100 150 Z" fill="${b}" ${o}/>`
         : /butterfly/i.test(name) ? `<g fill="${b}" ${o}><path d="M100 128 C80 104 66 116 74 132 C66 146 84 152 100 136 Z"/><path d="M100 128 C120 104 134 116 126 132 C134 146 116 152 100 136 Z"/></g>`
         : `<path d="M100 112 L116 132 L100 156 L84 132 Z" fill="${b}" ${o}/><circle cx="100" cy="132" r="5" fill="#fff"/>`;
-      const beads = /pearl|kundan|layered|collar/i.test(name) ? Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 46 + t * 108, y = 52 + Math.sin(t * Math.PI) * 52; return `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#2b1a22" stroke-width="1.5"/>`; }).join("") : "";
+      const beads = /pearl|kundan|layered|collar/i.test(name) ? Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 46 + t * 108, y = 52 + Math.sin(t * Math.PI) * 52; return `<circle cx="${x}" cy="${y}" r="5.5" fill="${/pearl/i.test(name) ? "url(#dh-pearl)" : "url(#dh-gold)"}" stroke="#2b1a22" stroke-width="1"/>`; }).join("") : "";
       return `<path d="M46 50 Q100 140 154 50" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>${beads}<g class="pend">${pend}</g>`;
     }
     case "earrings": {
       const one = x => /hoop/i.test(name) ? `<circle cx="${x}" cy="110" r="26" fill="none" stroke="${a}" stroke-width="7"/><circle cx="${x}" cy="110" r="29" fill="none" stroke="#2b1a22" stroke-width="2"/>`
         : /stud/i.test(name) && /turtle/i.test(name) ? turtle(x, 100, 1.1, b)
-        : /pearl/i.test(name) ? `<circle cx="${x}" cy="72" r="6" fill="${b}" ${o}/><line x1="${x}" y1="78" x2="${x}" y2="104" stroke="#2b1a22" stroke-width="2"/><circle cx="${x}" cy="118" r="15" fill="#fff" ${o}/>`
+        : /pearl/i.test(name) ? `<circle cx="${x}" cy="72" r="6" fill="${b}" ${o}/><line x1="${x}" y1="78" x2="${x}" y2="104" stroke="#2b1a22" stroke-width="2"/><circle cx="${x}" cy="118" r="15" fill="url(#dh-pearl)" ${o}/>`
         : `<circle cx="${x}" cy="66" r="8" fill="${b}" ${o}/><path d="M${x - 24} 128 Q${x} 72 ${x + 24} 128 Z" fill="${a}" ${o}/>${[-18, -6, 6, 18].map(d => `<circle cx="${x + d}" cy="138" r="5" fill="${b}" stroke="#2b1a22" stroke-width="1.5"/>`).join("")}`;
       return [66, 134].map((x, i) => `<g class="sw" style="transform-origin:${x}px 62px;animation-delay:${i * -0.7}s">${one(x)}</g>`).join("");
     }
@@ -80,7 +114,7 @@ function drawItem(type, name, [bg, a, b]) {
       ? `<path d="M30 130 Q36 96 90 100 Q120 102 150 84 Q172 88 170 120 Q160 146 120 146 L40 146 Q28 142 30 130 Z" fill="${a}" ${o}/>${embroidery(60, 118, 80)}<path d="M150 84 Q164 70 176 76" fill="none" stroke="${b}" stroke-width="4"/>`
       : `<path d="M30 140 L170 140 L170 152 L30 152 Z" fill="${b}" ${o}/>${/heel/i.test(name) ? `<rect x="140" y="152" width="18" height="22" fill="${b}" ${o}/>` : ""}<path d="M60 140 Q70 96 100 98 Q130 100 140 140" fill="none" stroke="${a}" stroke-width="10"/><path d="M84 140 L110 104" stroke="${a}" stroke-width="8"/>`;
     case "sneaker": return `<path d="M26 136 Q30 96 64 92 L92 108 Q130 112 170 124 Q178 136 170 148 L30 148 Q24 144 26 136 Z" fill="${a}" ${o}/><path d="M26 144 L172 144" stroke="#fff" stroke-width="8"/>${[70, 82, 94].map(x => `<line x1="${x}" y1="100" x2="${x + 8}" y2="116" stroke="#fff" stroke-width="3"/>`).join("")}`;
-    case "bottle": return `<rect x="66" y="74" width="68" height="94" rx="14" fill="${a}" ${o}/><g class="mist" fill="#fff" stroke="#2b1a22" stroke-width="1.2">${[[74, 44, 6], [62, 34, 8], [52, 22, 5], [78, 26, 4]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:${i * 0.18}s"/>`).join("")}</g><rect x="86" y="46" width="28" height="28" fill="${b}" ${o}/><rect x="80" y="100" width="40" height="40" rx="4" fill="#fff" opacity=".9"/><text x="100" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#2b1a22" font-family="sans-serif">${/oud/i.test(name) ? "OUD" : /mist/i.test(name) ? "MIST" : "EDP"}</text>`;
+    case "bottle": return `<rect x="66" y="74" width="68" height="94" rx="14" fill="${a}" fill-opacity=".82" ${o}/><rect x="70" y="96" width="60" height="68" rx="10" fill="${a}" opacity=".55"/><rect x="66" y="74" width="68" height="94" rx="14" fill="url(#dh-glass)"/><g class="mist" fill="#fff" stroke="#2b1a22" stroke-width="1.2">${[[74, 44, 6], [62, 34, 8], [52, 22, 5], [78, 26, 4]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:${i * 0.18}s"/>`).join("")}</g><rect x="86" y="46" width="28" height="28" rx="3" fill="url(#dh-gold)" ${o}/><rect x="80" y="100" width="40" height="40" rx="4" fill="#fff" opacity=".9"/><text x="100" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#2b1a22" font-family="sans-serif">${/oud/i.test(name) ? "OUD" : /mist/i.test(name) ? "MIST" : "EDP"}</text>`;
     case "textile": return /towel/i.test(name)
       ? [0, 1, 2].map(i => `<rect x="${44 + i * 6}" y="${126 - i * 26}" width="${112 - i * 12}" height="26" rx="6" fill="${[a, b, "#fff"][i]}" ${o}/>`).join("")
       : /cushion/i.test(name) ? `<rect x="40" y="70" width="70" height="70" rx="12" fill="${a}" ${o}/><rect x="92" y="84" width="70" height="70" rx="12" fill="${b}" ${o}/>${embroidery(100, 118, 54)}`
@@ -99,5 +133,8 @@ function productArt(p) {
   const type = artType(p.name, p.category);
   const delay = -((p.id * 0.37) % 3).toFixed(2);
   const sparks = JEWELLERY.includes(type) ? sparkle(40, 46, 9, delay) + sparkle(162, 70, 7, delay - 0.9) + sparkle(150, 160, 8, delay - 1.7) : "";
-  return `<svg class="art" viewBox="0 0 200 200" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><circle class="halo" cx="100" cy="104" r="78" fill="#fff" opacity=".55"/><ellipse class="floor" cx="100" cy="182" rx="60" ry="7" fill="#2b1a22" opacity=".08"/><g class="it it-${type}" style="animation-delay:${delay}s">${drawItem(type, p.name, pal)}</g>${sparks}<rect class="shine" x="-90" y="-20" width="44" height="240" fill="#fff" opacity=".28" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
+  // Thinner, softer outlines than a cartoon: a translucent dark edge, half as thick.
+  const item = drawItem(type, p.name, pal).replace(/stroke="#2b1a22" stroke-width="([\d.]+)"/g, (_, w) => `stroke="rgba(35,18,28,.42)" stroke-width="${(w * 0.5).toFixed(1)}"`);
+  const look = JEWELLERY.includes(type) || type === "bottle" ? "dh-shiny" : "dh-fabric";
+  return `<svg class="art" viewBox="0 0 200 200" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><rect width="200" height="200" fill="url(#dh-studio)"/><circle cx="100" cy="100" r="96" fill="url(#dh-spot)"/><ellipse class="floor" cx="100" cy="180" rx="54" ry="6" fill="#000" opacity=".22" filter="url(#dh-blur)"/><g class="it it-${type}" style="animation-delay:${delay}s"><g filter="url(#${look})">${item}</g></g><rect width="200" height="200" fill="url(#dh-vignette)"/>${sparks}<rect class="shine" x="-90" y="-20" width="44" height="240" fill="#fff" opacity=".28" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
 }
