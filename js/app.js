@@ -19,6 +19,12 @@ function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" 
 // If a photo link doesn't load (wrong address, or the site blocks it), show the drawing instead.
 document.addEventListener("error", e => { const im = e.target; if (im.tagName === "IMG" && im.dataset.pid) im.outerHTML = productArt(items[+im.dataset.pid]); }, true);
 // Links to the real product: Google Images and Google search limited to the brand's own website.
+// Style ideas: each look's products, looked up by name (see looks.js).
+const looks = LOOKS.map(l => ({ ...l, products: l.items.map(n => items.find(p => p.name === n)).filter(Boolean) }));
+const lookById = Object.fromEntries(looks.map(l => [l.id, l]));
+const lookTotal = l => l.products.reduce((s, p) => s + priceOf(p), 0);
+// Pinterest search for more ideas like this. Opens Pinterest in a new tab; nothing is copied into the app.
+const pinLink = q => "https://www.pinterest.com/search/pins/?q=" + encodeURIComponent(q);
 const photosLink = p => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
 // The product on the brand's own website: its exact page if data.js has one, otherwise the site's own search for it.
 const searchWords = p => p.name.replace(/\(.*?\)/g, "").replace(/\b(men's|women's|kids|boys)\b/gi, "").replace(/\s+/g, " ").trim();
@@ -141,7 +147,7 @@ function cartTotals(cart) {
 }
 
 /* ================= UI shell ================= */
-const ui = { q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -175,6 +181,7 @@ function productCard(p, i = 0) {
 const grid = list => `<div class="pgrid anim">${list.map(productCard).join("")}</div>`;
 
 const ICON = {
+  style: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>',
   bell: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0"/></svg>',
   cart: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11.2L21 7H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>',
@@ -204,6 +211,9 @@ const views = {
 
     <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
     <div class="rail">${SALES.map(saleCard).join("")}</div>
+
+    <div class="sec-head"><h2>${ICON.style} Style ideas</h2><a href="#style">See all looks</a></div>
+    <div class="rail look-rail">${looks.slice(0, 6).map(lookCard).join("")}</div>
 
     <div class="sec-head"><h2>Shop by category</h2></div>
     <div class="cats">${CATEGORIES.slice(1).map(c => { const p = items.find(x => x.category === c); return `<button type="button" class="cat" data-act="cat" data-cat="${esc(c)}"><span class="cat-pic">${pic(p)}</span><span>${esc(c)}</span></button>`; }).join("")}</div>
@@ -301,6 +311,7 @@ const views = {
           <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} The picture above is a drawing.</p></div>
       </div>
     </section>
+    ${styleWith(p)}
     <section class="panel">
       <div class="sec-head tight"><h2>Which brands have this?</h2></div>
       <p class="muted">${others.length ? `Besides ${esc(b.name)}, ${others.length === 1 ? "1 more brand has" : `${new Set(others.map(o => o.brand)).size} more brands have`} something similar:` : `Only ${esc(b.name)} has this kind of product right now.`}</p>
@@ -310,8 +321,40 @@ const views = {
   },
 
   wishlist() {
-    const me = Store.me(), list = me ? me.wishlist.map(i => items[i]) : [];
-    return `<div class="sec-head"><h1>Wishlist</h1></div>${list.length ? grid(list) : `<div class="empty"><b>Nothing saved yet.</b> Tap the heart on any product to save it here.</div>`}`;
+    const me = Store.me(), list = me ? me.wishlist.map(i => items[i]) : [], saved = me ? (me.looks || []).map(id => lookById[id]).filter(Boolean) : [];
+    return `<div class="sec-head"><h1>Wishlist</h1></div>${list.length ? grid(list) : `<div class="empty"><b>Nothing saved yet.</b> Tap the heart on any product to save it here.</div>`}
+    ${saved.length ? `<div class="sec-head"><h2>${ICON.style} Your style board</h2><a href="#style">More looks</a></div>${board(saved)}` : ""}`;
+  },
+
+  // Style ideas: Pinterest-style boards of complete looks, filtered by occasion.
+  style() {
+    const list = ui.occasion === "All" ? looks : looks.filter(l => l.occasion === ui.occasion);
+    return `<div class="style-head"><div><h1>${ICON.style} Style ideas</h1>
+      <p class="muted">Complete looks put together from Pakistani brands, inspired by Pinterest boards. Tap a look to shop every piece, or save it to your board.</p></div>
+      <a class="btn" href="${pinLink(ui.occasion === "All" ? "pakistani outfit and jewellery ideas" : `pakistani ${ui.occasion} outfit ideas`)}" target="_blank" rel="noopener">Browse ${ui.occasion === "All" ? "" : esc(ui.occasion) + " "}ideas on Pinterest ↗</a></div>
+    <div class="chips occ" role="group" aria-label="Occasion">${OCCASIONS.map(o => `<button type="button" class="chip${ui.occasion === o ? " on" : ""}" data-act="occ" data-occ="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    ${board(list)}`;
+  },
+
+  look(id) {
+    const l = lookById[id]; if (!l) return views.notfound();
+    const me = Store.me(), saved = me && (me.looks || []).includes(l.id);
+    const easy = l.products.filter(p => !SIZES[p.category]), sized = l.products.filter(p => SIZES[p.category]);
+    const more = looks.filter(x => x.id !== l.id && x.occasion === l.occasion).concat(looks.filter(x => x.id !== l.id && x.occasion !== l.occasion)).slice(0, 4);
+    return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#style">Style ideas</a> / <span>${esc(l.title)}</span></nav>
+    <section class="look-hero">
+      <div class="look-pic lay-b big">${l.products.slice(0, 4).map(p => `<a href="#product-${p.id}">${pic(p)}</a>`).join("")}</div>
+      <div class="look-info"><span class="look-tag">${esc(l.occasion)}</span><h1>${esc(l.title)}</h1>
+        <div class="dots big">${l.colors.map(c => `<i style="background:${c}"></i>`).join("")}<span class="muted">Mood colours</span></div>
+        <p class="tip"><b>Styling tip:</b> ${esc(l.tip)}</p>
+        <p class="price lg">${fmt(lookTotal(l))} <span class="muted small">for all ${l.products.length} pieces</span></p>
+        <div class="buy">${easy.length ? `<button class="btn primary lg" type="button" data-act="add-look" data-look="${l.id}">Add ${sized.length ? easy.length + " pieces" : "the whole look"} to cart</button>` : ""}
+          <button class="btn icon${saved ? " on" : ""}" type="button" data-act="save-look" data-look="${l.id}" aria-label="${saved ? "Remove look from" : "Save look to"} your board" aria-pressed="${!!saved}">${ICON.heart}</button></div>
+        ${sized.length ? `<p class="muted small">${sized.map(p => esc(p.name)).join(", ")} ${sized.length === 1 ? "needs" : "need"} a size: pick it on the product below.</p>` : ""}
+        <a class="pin-link" href="${pinLink(l.pin)}" target="_blank" rel="noopener">More ideas like this on Pinterest ↗</a></div>
+    </section>
+    <div class="sec-head"><h2>Shop the look</h2></div>${grid(l.products)}
+    <div class="sec-head"><h2>More looks</h2><a href="#style">See all</a></div>${board(more)}`;
   },
 
   notifications() {
@@ -423,6 +466,29 @@ const views = {
 };
 views.orders = views.profile;
 
+// A Pinterest-style pin: a collage of the look's pieces, its mood colours and a save heart.
+// "Style it with" on a product page: the other pieces from looks that use this product.
+function styleWith(p) {
+  const ls = looks.filter(l => l.products.includes(p));
+  const pins = `<a class="pin-link" href="${pinLink(searchWords(p) + " outfit styling ideas")}" target="_blank" rel="noopener">Styling ideas for this on Pinterest ↗</a>`;
+  if (!ls.length) return `<section class="panel style-with"><div class="sec-head tight"><h2>${ICON.style} How to style it</h2></div>${pins}</section>`;
+  const l = ls[0], rest = l.products.filter(x => x !== p);
+  return `<section class="panel style-with"><div class="sec-head tight"><h2>${ICON.style} Style it with</h2><a href="#look-${l.id}">See the “${esc(l.title)}” look</a></div>
+    <div class="compare">${rest.map(x => `<a href="#product-${x.id}" class="cmp"><span class="cpic">${pic(x)}</span><span><b>${esc(brandById[x.brand].name)}</b><span class="muted">${esc(x.name)}</span><span class="price">${fmt(priceOf(x))}</span></span></a>`).join("")}</div>
+    ${ls.length > 1 ? `<p class="muted small">Also in: ${ls.slice(1).map(x => `<a href="#look-${x.id}">${esc(x.title)}</a>`).join(", ")}</p>` : ""}${pins}</section>`;
+}
+function lookCard(l, i = 0) {
+  const me = Store.me(), saved = me && (me.looks || []).includes(l.id), ps = l.products;
+  const lay = ["lay-a", "lay-b", "lay-c"][i % 3], shown = ps.slice(0, lay === "lay-b" ? 4 : lay === "lay-a" ? 3 : 4);
+  return `<article class="look">
+    <a class="look-pic ${lay}" href="#look-${l.id}" aria-label="${esc(l.title)}: see the look">${shown.map(p => `<span>${pic(p)}</span>`).join("")}</a>
+    <button class="heart${saved ? " on" : ""}" type="button" data-act="save-look" data-look="${l.id}" aria-label="${saved ? "Remove look from" : "Save look to"} your board" aria-pressed="${!!saved}">${ICON.heart}</button>
+    <div class="look-body"><span class="look-tag">${esc(l.occasion)}</span><a href="#look-${l.id}"><b>${esc(l.title)}</b></a>
+      <span class="look-meta"><span class="dots">${l.colors.map(c => `<i style="background:${c}"></i>`).join("")}</span><span class="muted">${ps.length} pieces · ${fmt(lookTotal(l))}</span></span>
+      <a class="pin-link" href="${pinLink(l.pin)}" target="_blank" rel="noopener">More ideas on Pinterest ↗</a></div>
+  </article>`;
+}
+const board = list => `<div class="board">${list.map(lookCard).join("")}</div>`;
 function saleCard(s) {
   const b = brandById[s.brand], sample = items.find(p => p.brand === s.brand && (!s.category || p.category === s.category));
   return `<a class="sale" href="#brand-${b.id}"><span class="sale-pic">${pic(sample)}</span><span class="sale-body">${monogram(b, "sm")}<b>${esc(b.name)}</b><span class="sale-pct">${s.percent}% OFF</span><span>${esc(s.title)}${s.category ? " · " + esc(s.category) : ""}</span><span class="muted small">Ends in ${s.endsInDays} days</span></span></a>`;
@@ -446,13 +512,13 @@ function summaryRows(sub, saved, ship) {
 /* ================= router ================= */
 function route() {
   const h = location.hash.slice(1) || "home";
-  const m = h.match(/^(product|brand|order)-(.+)$/);
+  const m = h.match(/^(product|brand|order|look)-(.+)$/);
   return m ? { name: m[1], arg: m[2] } : { name: views[h] ? h : "notfound", arg: null };
 }
 let lastRoute = "";
 function render() {
   const r = route(), key = r.name + ":" + r.arg;
-  if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } }
+  if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } if (r.name === "look" && lookById[r.arg]) Voice.say(`Ooh, ${lookById[r.arg].title}! I love this look.`); }
   $("view").innerHTML = views[r.name](r.arg);
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.name || (r.name === "orders" && a.dataset.nav === "profile")));
   bumpBadges();
@@ -520,6 +586,20 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
+  else if (a === "occ") { ui.occasion = t.dataset.occ; render(); }
+  else if (a === "save-look") {
+    if (!ensureProfile()) return;
+    const id = t.dataset.look; let now;
+    Store.update(me => { me.looks = me.looks || []; const i = me.looks.indexOf(id); now = i < 0; now ? me.looks.push(id) : me.looks.splice(i, 1); });
+    Voice.sfx("pop"); toast(now ? `Saved “${lookById[id].title}” to your board.` : "Removed from your board.", "#wishlist", "Your board"); render();
+  }
+  else if (a === "add-look") {
+    if (!ensureProfile()) return;
+    const l = lookById[t.dataset.look], easy = l.products.filter(p => !SIZES[p.category]);
+    Store.update(me => easy.forEach(p => { const ex = me.cart.find(c => c.pid === p.id && !c.size); ex ? ex.qty++ : me.cart.push({ pid: p.id, size: "", qty: 1 }); }));
+    Voice.sfx("cart"); Voice.say("Added the look to your cart!", { bubble: false });
+    toast(`Added ${easy.length} pieces to your cart.`, "#cart", "View cart"); bumpBadges(); render();
+  }
   else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
   else if (a === "buddy") { Voice.sfx("boing"); nextSale(); }
   else if (a === "pay") { ui.checkout.pay = t.value; render(); }

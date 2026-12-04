@@ -20,6 +20,13 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
   - **Background music:** soft, original tunes made in code play gently in the background once sound is allowed: Music box, Happy bounce, Sleepy lullaby and Desi flute. Turn music on or off and pick a melody under **Profile → Sound and music**; your choice is saved on this device. Music gets quieter while Dhoondu talks and pauses when you switch to another tab.
   - **Mute button:** the small speaker button above Dhoondu turns the voice, sounds and music off or on. The app remembers your choice on this device.
   - Animations are turned off for people who choose reduced motion.
+- **Style ideas (Pinterest-style):** a **Style** page with boards of complete looks put together from the products, for example "Eid day glow", "Mehndi night", "Office minimal", "Campus street style" and men's "Jumma classic". Each look card shows a collage of its pieces, its mood colours, the total price and a heart to save it.
+  - Filter looks by occasion: Eid, Shaadi, Everyday, Office, Winter, Street style, Dinner and Men.
+  - Open a look to read a styling tip, shop every piece, or add all the pieces that don't need a size to your cart in one tap.
+  - Saved looks appear as **Your style board** on the Wishlist page.
+  - Every product that's part of a look shows **Style it with** on its page, with the other pieces from that look.
+  - **More ideas on Pinterest** links open Pinterest's own search for similar looks in a new tab. Nothing is copied from Pinterest into the app.
+  - Add or change looks in `js/looks.js`; list each product by its exact name from `js/data.js`.
 - **One search across 17 brands:** Khaadi, Sapphire, Gul Ahmed, J., Limelight, Outfitters, Alkaram Studio, Generation, Nishat Linen, Sana Safinaz, Zeen, Bonanza Satrangi, Maria B, Beechtree, Breakout, Stylo, Ego.
 - **Spelling correction:** `neckless` → necklace, `jhumki` → jhumka, `perfum` → perfume, plus Urdu words like `churiyan` → bangles and `kachua` → turtle.
 - **Which brand has it:** every product card shows its brand. Search results list the brands that have a match. Each product page has a "Which brands have this?" panel that compares the same kind of item across brands, cheapest first.
@@ -47,6 +54,7 @@ dhoondo/
 ├── css/
 │   └── style.css   # theme (light + dark), layout, animations
 ├── js/
+│   ├── looks.js    # style ideas: looks made from the products
 │   ├── data.js     # brands (with website search links), products, spelling fixes, sales, sizes
 │   ├── art.js      # draws the product pictures (SVG)
 │   ├── mascot.js   # Dhoondu the character + the sale animation

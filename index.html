@@ -8,13 +8,14 @@
 <meta name="theme-color" content="#e11d74">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
-<script src="js/data.js?v=10" defer></script>
-<script src="js/art.js?v=10" defer></script>
-<script src="js/voice.js?v=10" defer></script>
-<script src="js/mascot.js?v=10" defer></script>
-<script src="js/store.js?v=10" defer></script>
-<script src="js/app.js?v=10" defer></script>
+<link rel="stylesheet" href="css/style.css?v=11">
+<script src="js/data.js?v=11" defer></script>
+<script src="js/looks.js?v=11" defer></script>
+<script src="js/art.js?v=11" defer></script>
+<script src="js/voice.js?v=11" defer></script>
+<script src="js/mascot.js?v=11" defer></script>
+<script src="js/store.js?v=11" defer></script>
+<script src="js/app.js?v=11" defer></script>
 </head>
 <body>
 <div id="splash" role="img" aria-label="Dhoondo is loading">
@@ -62,6 +63,7 @@
     <a class="logo" href="#home" aria-label="Dhoondo home"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="26" fill="#e11d74"/><path d="M26 38h52l-4 46a5 5 0 0 1-5 4H35a5 5 0 0 1-5-4z" fill="#fff"/><path d="M40 38v-5a12 12 0 0 1 24 0v5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="52" cy="62" r="10" fill="none" stroke="#e11d74" stroke-width="5"/><path d="M59 69l7 7" stroke="#e11d74" stroke-width="5" stroke-linecap="round"/></svg>Dhoondo</a>
     <form class="top-search" data-form="top-search" role="search"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><input id="top-q" type="search" placeholder="Search every brand" aria-label="Search every brand" autocomplete="off"></form>
     <nav class="top-actions" aria-label="Account">
+      <a class="ibtn hide-sm" href="#style" data-nav="style" aria-label="Style ideas"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></a>
       <a class="ibtn hide-sm" href="#trending" data-nav="trending" aria-label="Trending"><svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3 7-7 0-4.5-4-6.5-4-11-3 2-4 4.5-4 7-1.5-1-2-2.5-2-4C6 9 5 11.5 5 15c0 4 2.6 7 7 7z"/></svg></a>
       <a class="ibtn" href="#notifications" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0"/></svg><span class="badge" data-badge="notif" hidden></span></a>
       <a class="ibtn hide-sm" href="#wishlist" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></a>
@@ -78,6 +80,7 @@
 <nav class="bnav" aria-label="Main">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#search" data-nav="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</a>
+  <a href="#style" data-nav="style"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>Style</a>
   <a href="#trending" data-nav="trending"><svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3 7-7 0-4.5-4-6.5-4-11-3 2-4 4.5-4 7-1.5-1-2-2.5-2-4C6 9 5 11.5 5 15c0 4 2.6 7 7 7z"/></svg>Trending</a>
   <a href="#cart" data-nav="cart"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11.2L21 7H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg><span class="badge" data-badge="cart" hidden></span>Cart</a>
   <a href="#profile" data-nav="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</a>
