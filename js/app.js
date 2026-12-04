@@ -114,7 +114,7 @@ function addToCart(pid, size, qty = 1) {
   const p = items[pid];
   if (SIZES[p.category] && !size) { location.hash = "#product-" + pid; toast("Pick a size first."); return; }
   Store.update(me => { const ex = me.cart.find(c => c.pid === pid && c.size === (size || "")); ex ? ex.qty += qty : me.cart.push({ pid, size: size || "", qty }); });
-  flyToCart(); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
+  flyToCart(); Voice.sfx("cart"); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
 }
 // The product picture shrinks and flies in an arc into the cart icon.
 function flyToCart() {
@@ -475,13 +475,22 @@ document.addEventListener("pointerout", e => {
 
 /* ================= events ================= */
 function ensureProfile() { if (Store.me()) return true; openProfileModal(); return false; }
-function doSearch(q) { ui.q = q; if (location.hash !== "#search") location.hash = "#search"; else render(); }
+function doSearch(q) { ui.q = q; if (location.hash !== "#search") location.hash = "#search"; else render(); talkSearch(); }
+// Dhoondo says what the search found, or looks sad when nothing matches.
+function talkSearch() {
+  const q = ui.q.trim(); if (!q) return;
+  const r = search(q, ui), n = r.exact.length, k = new Set(r.exact.map(p => p.brand)).size, label = r.label || q;
+  const fix = r.corrected ? `Did you mean ${r.corrected}? ` : "";
+  if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`); }
+  else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`); }
+  else { Voice.sfx("sad"); Voice.say(`Oh no! I couldn't find ${label}. Try a shorter word.`); }
+}
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   ui.lastClick = t;
   const a = t.dataset.act, pid = t.dataset.pid !== undefined ? +t.dataset.pid : null;
-  if (a === "wish") { if (!ensureProfile()) return; Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
+  if (a === "wish") { if (!ensureProfile()) return; Voice.sfx("pop"); Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
   else if (a === "add") addToCart(pid);
   else if (a === "add-pdp" || a === "buy-now") {
     if (SIZES[items[pid].category] && !ui.size) { toast("Pick a size first."); document.querySelector(".sizes")?.classList.add("shake"); setTimeout(() => document.querySelector(".sizes")?.classList.remove("shake"), 500); return; }
@@ -505,7 +514,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
-  else if (a === "buddy") nextSale();
+  else if (a === "buddy") { Voice.sfx("boing"); nextSale(); }
   else if (a === "pay") { ui.checkout.pay = t.value; render(); }
   else if (a === "del") { ui.checkout.delivery = t.value; render(); }
   else if (a === "card-del") { Store.update(me => me.cards.splice(+t.dataset.i, 1)); ui.checkout.pay = ""; render(); }
@@ -519,7 +528,7 @@ document.addEventListener("click", e => {
 document.addEventListener("submit", e => {
   const f = e.target.dataset.form; if (!f) return; e.preventDefault();
   if (f === "home-search") doSearch($("home-q").value);
-  else if (f === "search") { ui.q = $("search-q").value; render(); }
+  else if (f === "search") { ui.q = $("search-q").value; render(); talkSearch(); }
   else if (f === "top-search") { doSearch($("top-q").value); $("top-q").blur(); }
   else if (f === "profile") {
     const name = $("p-name").value.trim();
@@ -631,5 +640,11 @@ function splash(done) {
 }
 
 $("buddy-art").innerHTML = mascot();
+// The first time the person taps or types, Dhoondo says hello out loud.
+Voice.onFirstTouch = () => {
+  const me = Store.me(), name = me && !me.guest ? " " + me.name : "";
+  Voice.sfx("hello");
+  Voice.say(me ? `Salaam${name}! I'm Dhoondo. What should I find for you today?` : "Salaam! I'm Dhoondo, your shopping buddy. Tell me your name to get started!");
+};
 render();
 splash(() => { if (!Store.me()) openProfileModal(); else welcome(); });

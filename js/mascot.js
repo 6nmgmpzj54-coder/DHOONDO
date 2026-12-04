@@ -61,4 +61,5 @@ function celebrateSale(sale, brandName) {
   box.querySelector(".sp-close").addEventListener("click", close);
   box.querySelector("a").addEventListener("click", close);
   clearTimeout(salePopTimer); salePopTimer = setTimeout(close, 8000);
+  if (typeof Voice !== "undefined") { Voice.sfx("tada"); Voice.say(`Yay! ${brandName} sale! ${sale.percent} percent off ${sale.category ? sale.category.toLowerCase() : "everything"}.`, { bubble: false }); }
 }
