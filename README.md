@@ -2,6 +2,8 @@
 
 Search, compare and buy products from Pakistani brands in one app. Type what you want, for example `turtle neckless`. Dhoondo fixes the spelling, shows every matching product with its picture, and tells you which brands sell it and at what price. You can then buy it without leaving the app.
 
+**Live site:** https://6nmgmpzj54-coder.github.io/Xyz/
+
 Plain HTML, CSS and JavaScript. No build step, nothing to install. The only external load is Google Fonts.
 
 > **This is a demo store.** The brand names are real. The products, prices, sales and trending numbers are examples, and checkout doesn't charge any money. See [What is a demo](#what-is-a-demo-and-what-you-need-for-real) below.
@@ -90,10 +92,7 @@ python3 -m http.server 8000
 
 ## Publish with GitHub Pages
 
-1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then **Save**.
-4. The site goes live at `https://<your-username>.github.io/<repo-name>/`.
+This repository is published from the `main` branch (**Settings → Pages → Deploy from a branch → `main` / root**). Any change committed to `main` goes live within a minute or two.
 
 ## License
 
