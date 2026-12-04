@@ -11,7 +11,7 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
 ## Features
 
 - **Meet Dhoondo:** the app's character is a shopping bag with eyes, a waving hand and a magnifying glass. Dhoondo bobs, blinks, looks around and waves.
-  - **Opening animation:** Dhoondo drops in and waves, the name rises letter by letter and a loading bar fills. Then Dhoondo calls out "Dhoondo!" and says "Salam! What should I dhoondo for you?". Browsers only allow sound after you tap, so the opening screen shows a "Tap to start" button and Dhoondo speaks when you tap it. If your browser already allows sound for the site, Dhoondo speaks straight away with no tap needed.
+  - **Opening animation:** Dhoondo drops in and waves, the name rises letter by letter and a loading bar fills. Then Dhoondo calls out "Dhoondo!" and says "Salam! What should I dhoondo for you?", with its mouth moving and its words in a speech bubble over its head. The opening screen stays until Dhoondo finishes talking (tap again to skip). Browsers only allow sound after you tap, so the opening screen shows a "Tap to start" button and Dhoondo speaks when you tap it. If your browser already allows sound for the site, Dhoondo speaks straight away with no tap needed.
   - **Sale animation:** when a brand you follow has a sale, Dhoondo jumps up holding a SALE sign with the discount, in a burst of confetti, with a "Shop the sale" button.
   - **Always there:** Dhoondo greets you on the home page and sits in the corner of every page. Tap Dhoondo to see the next sale. A red "!" means a brand you follow has a sale.
   - **Can't find it:** when a search finds nothing, a sad Dhoondo keeps searching.

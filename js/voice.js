@@ -67,11 +67,14 @@ const Voice = (() => {
   function sfx(name, arg) { if (muted || !unlocked) return; try { SOUNDS[name] && SOUNDS[name](arg); } catch (e) { /* audio not available */ } }
 
   // opts.bubble: false when the words are already on screen (e.g. the sale pop-up).
+  // opts.onend: called once when Dhoondo has finished saying it (or straight after showing it, when there's no sound).
   function say(text, opts = {}) {
     spoke = true;
+    let doneOnce = false;
+    const done = () => { if (!doneOnce) { doneOnce = true; if (opts.onend) opts.onend(); } };
     if (opts.bubble !== false) bubble(text);
-    if (muted || !unlocked) return;
-    if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); return; }
+    if (muted || !unlocked) { setTimeout(done, 600); return; }
+    if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); setTimeout(done, 1500); return; }
     if (!opts.queue) synth.cancel();
     // Spell "dhoondo" the way it sounds, so the voice says it right.
     const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe"));
@@ -79,9 +82,10 @@ const Voice = (() => {
     u.lang = voice ? voice.lang : "en-GB";
     u.pitch = opts.pitch || 2; u.rate = opts.rate || 1.15; u.volume = 1;
     u.onstart = () => talking(true);
-    u.onend = u.onerror = () => talking(false);
+    u.onend = u.onerror = () => { talking(false); done(); };
     // Some browsers never fire onend: stop the mouth after a safe guess.
     talking(true, 1500 + text.length * 90);
+    setTimeout(done, 2500 + text.length * 110);
     synth.speak(u);
   }
 

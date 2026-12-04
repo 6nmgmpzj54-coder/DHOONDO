@@ -638,23 +638,27 @@ function splash(done) {
   const end = () => { if (finished) return; finished = true; s.classList.add("leave"); setTimeout(() => { s.remove(); done(); }, 500); };
   // Dhoondo says its name and salam as the app opens. Browsers only allow sound after a tap,
   // so unless this browser allows sound straight away, the opening screen waits for a tap.
-  if (Voice.muted || Voice.tryAutoplay()) {
-    if (!Voice.muted) greet();
-    s.addEventListener("click", end); setTimeout(end, 2600);
-  } else {
+  // The opening screen stays until Dhoondo has finished talking, so you can watch it speak. A second tap skips.
+  const talkThenEnd = () => { s.classList.add("talk"); const k = s.querySelector(".sp-skip"); if (k) k.textContent = "Tap to skip"; greet(() => setTimeout(end, 400)); setTimeout(end, 9000); };
+  if (Voice.muted) { s.addEventListener("click", end); setTimeout(end, 2600); }
+  else if (Voice.tryAutoplay()) { setTimeout(talkThenEnd, 900); s.addEventListener("click", end); }
+  else {
     s.classList.add("wait");
     s.querySelector(".sp-skip").textContent = "Tap to start";
-    s.addEventListener("click", () => { greet(); end(); });
+    s.addEventListener("click", () => { if (s.classList.contains("talk")) end(); else talkThenEnd(); });
   }
 }
 
 $("buddy-art").innerHTML = mascot();
 // Dhoondo calls out its own name, then says salam. Also used the first time the person taps or types.
-function greet() {
-  const me = Store.me(), name = me && !me.guest ? " " + me.name : "";
+// On the opening screen its words also appear in a bubble over its head.
+function greet(onDone) {
+  const me = Store.me(), name = me && !me.guest ? " " + me.name : "", line = `Salam${name}! What should I dhoondo for you?`;
+  const sp = document.querySelector("#splash .sp-say"), show = t => { if (sp) { sp.textContent = t; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); } };
   Voice.sfx("jingle");
-  Voice.say("Dhoondo!", { pitch: 2, rate: 0.95 });
-  Voice.say(`Salam${name}! What should I dhoondo for you?`, { queue: true });
+  show("Dhoondo!");
+  Voice.say("Dhoondo!", { pitch: 2, rate: 0.95, bubble: !sp, onend: () => show(line) });
+  Voice.say(line, { queue: true, bubble: !sp, onend: onDone });
 }
 Voice.onFirstTouch = greet;
 render();

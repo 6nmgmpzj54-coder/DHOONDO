@@ -66,6 +66,12 @@ button, input, select { font: inherit; color: inherit; }
 .sp-skip { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); font-size: .8rem; opacity: .7; }
 #splash.wait .sp-skip { position: static; margin-top: 10px; opacity: 1; font-size: 1.05rem; font-weight: 800; color: #c2105f; background: #fff; padding: 12px 28px; border-radius: 999px; box-shadow: 0 8px 22px rgba(0,0,0,.25); animation: fade .4s 1.4s both, tapPulse 1.2s 1.8s ease-in-out infinite; }
 #splash.wait { grid-template-rows: auto auto; align-content: center; }
+.sp-say { position: relative; min-height: 0; max-width: min(300px, calc(100vw - 48px)); background: #fff; color: #c2105f; font-weight: 800; font-size: 1.15rem; line-height: 1.3; text-align: center; padding: 0; border-radius: 20px; box-shadow: 0 10px 26px rgba(0,0,0,.25); visibility: hidden; }
+.sp-say.pop { visibility: visible; padding: 12px 20px; animation: bubble .4s cubic-bezier(.2,1.5,.4,1) both; transform-origin: 50% 100%; }
+.sp-say.pop::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -10px; border: 10px solid transparent; border-bottom: 0; border-top-color: #fff; }
+#splash.talk .sp-skip { animation: none; opacity: .7; font-size: .8rem; background: none; color: #fff; box-shadow: none; }
+#splash.talk .sp-logo .m-all { animation: bob .9s ease-in-out infinite; }
+#splash.talk .sp-logo .m-wave { animation-duration: .6s; }
 @keyframes tapPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @keyframes drop { from { transform: translateY(-60px) scale(.4) rotate(-20deg); opacity: 0; } }
 @keyframes scan { 0% { transform: translate(-8px,0) rotate(-10deg); } 50% { transform: translate(8px,-4px) rotate(10deg); } 100% { transform: none; } }
