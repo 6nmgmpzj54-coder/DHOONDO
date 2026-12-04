@@ -44,6 +44,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 
 function artType(name, category) {
   const n = name.toLowerCase();
+  if (category === "Fragrance") return "bottle";
   const rules = [
     [/turtle neck\b/, "sweater"], [/necklace|choker|pendant|locket|collar/, "necklace"], [/jhumka|earring|stud|hoop/, "earrings"],
     [/bangle/, "bangles"], [/ring set|ring\b/, "rings"], [/anklet|payal/, "anklet"], [/tikka/, "tikka"], [/watch/, "watch"],

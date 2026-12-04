@@ -72,3 +72,12 @@ Every product in Dhoondo links to its brand's own website. Until an exact produc
 | 66 | Maria B | Bridal Maang Tikka | https://www.mariab.pk/search?q=Bridal%20Maang%20Tikka |
 | 67 | Stylo | Anklet Payal Pair | https://www.stylo.pk/search?q=Anklet%20Payal%20Pair |
 | 68 | Sana Safinaz | Statement Collar Necklace | https://www.sanasafinaz.com/search?q=Statement%20Collar%20Necklace |
+| 69 | J. | Amber Musk Eau de Parfum | https://www.junaidjamshed.com/search?q=Amber%20Musk%20Eau%20de%20Parfum |
+| 70 | Bonanza Satrangi | Jasmine Bloom Perfume | https://www.bonanzasatrangi.com/search?q=Jasmine%20Bloom%20Perfume |
+| 71 | Gul Ahmed | Aqua Sport Perfume for Men | https://www.gulahmedshop.com/search?q=Aqua%20Sport%20Perfume%20for%20Men |
+| 72 | Sapphire | Vanilla Blush Body Mist | https://pk.sapphireonline.pk/search?q=Vanilla%20Blush%20Body%20Mist |
+| 73 | Generation | Rose & Oud Attar Oil | https://www.generation.com.pk/search?q=Rose%20%26%20Oud%20Attar%20Oil |
+| 74 | Outfitters | Night Drive Eau de Toilette | https://www.outfitters.com.pk/search?q=Night%20Drive%20Eau%20de%20Toilette |
+| 75 | Breakout | Citrus Rush Body Spray | https://www.breakout.com.pk/search?q=Citrus%20Rush%20Body%20Spray |
+| 76 | J. | Mini Perfume Gift Set (4) | https://www.junaidjamshed.com/search?q=Mini%20Perfume%20Gift%20Set |
+| 77 | Khaadi | Sandalwood Bloom Perfume | https://www.khaadi.com/search?q=Sandalwood%20Bloom%20Perfume |

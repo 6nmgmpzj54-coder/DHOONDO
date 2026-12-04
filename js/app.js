@@ -84,9 +84,13 @@ function score(p, words) {
   if (words.length > 1 && re(words.join(" ")).test(name)) s += 4;
   return s;
 }
+// Little words like "for" or "with" are skipped, so "perfume for men" finds men's perfumes.
+const STOP_WORDS = new Set(["for", "the", "a", "an", "and", "with", "in", "of", "to", "on", "me", "my", "i", "want", "show", "some", "please", "any", "best", "new"]);
 function search(q, f) {
-  const raw = q.toLowerCase().trim().split(/\s+/).filter(Boolean), words = raw.map(fixWord);
-  const corrected = words.join(" ") !== raw.join(" ") ? words.join(" ") : null;
+  const raw = q.toLowerCase().trim().split(/\s+/).filter(w => w && !STOP_WORDS.has(w)), words = raw.map(fixWord);
+  // Only say "you typed..." for real spelling fixes, not for plurals like perfumes → perfume.
+  const same = (w, f) => w === f || w === f + "s" || w === f + "es" || w.replace(/'s$/, "") === f;
+  const corrected = raw.some((w, i) => !same(w, words[i])) ? words.join(" ") : null;
   const pool = items.filter(p => (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= f.maxPrice && (!f.saleOnly || saleFor(p)));
   const sorter = f.sort === "low" ? (a, b) => priceOf(a) - priceOf(b) : f.sort === "high" ? (a, b) => priceOf(b) - priceOf(a)
     : f.sort === "trend" ? (a, b) => trend(b) - trend(a) : (a, b) => score(b, words) - score(a, words) || trend(b) - trend(a);
