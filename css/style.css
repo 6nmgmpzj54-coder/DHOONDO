@@ -176,9 +176,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px var(--gut-r) 100px var(-
 .pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
 .anim .pcard { animation: cardIn .45s var(--d) both; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(14px); } }
-.pimg { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: var(--surface-2); }
+.pimg { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #f2f1ee; }
 .pimg svg, .pimg img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
-.pcard:hover .pimg svg, .pcard:hover .pimg img { transform: scale(1.05); }
+.pcard:hover .pimg svg, .pcard:hover .pimg img { transform: scale(1.04); transition-duration: .8s; }
 .off { position: absolute; left: 10px; top: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: .78rem; padding: 3px 8px; border-radius: 6px; }
 .off.big { font-size: 1rem; padding: 6px 12px; left: 16px; top: 16px; }
 .heart { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
@@ -484,41 +484,28 @@ body:has(#sale-pop:not([hidden])) #buddy { opacity: 0; pointer-events: none; }
 }
 /* ---------- product animations ---------- */
 .art * { transform-box: view-box; }
-.art .it { animation: 3.2s ease-in-out infinite; }
-.it-kurta, .it-suit, .it-frock, .it-tee, .it-hoodie, .it-sweater, .it-jacket, .it-waistcoat, .it-trousers, .it-shawl { transform-origin: 100px 36px; animation-name: sway !important; }
-.it-bag { transform-origin: 100px 46px; animation-name: swing !important; }
-.it-sandal, .it-sneaker { transform-origin: 100px 150px; animation-name: walk !important; animation-duration: 1.8s !important; }
-.it-bangles { transform-origin: 100px 100px; animation-name: jingle !important; }
-.it-anklet { transform-origin: 100px 90px; animation-name: swing !important; }
+/* Calm, product-photography motion: slow drapes, gentle drifts, no bouncing. */
+.art .it { animation: 6s cubic-bezier(.45,0,.55,1) infinite; }
+.it-kurta, .it-suit, .it-frock, .it-tee, .it-hoodie, .it-sweater, .it-jacket, .it-waistcoat, .it-trousers, .it-shawl { transform-origin: 100px 36px; animation-name: drape !important; }
+.it-bag, .it-anklet { transform-origin: 100px 46px; animation-name: swing !important; }
 .it-tikka { transform-origin: 100px 30px; animation-name: swing !important; }
-.it-bottle { transform-origin: 100px 168px; animation-name: puff !important; animation-duration: 2.4s !important; }
-.it-textile { animation-name: float !important; }
-.it-watch, .it-necklace, .it-earrings, .it-rings, .it-clips { animation-name: float !important; }
-.art .pend { transform-origin: 100px 96px; animation: pendant 2.6s ease-in-out infinite; }
-.art .sw { animation: earring 2.2s ease-in-out infinite; }
-.art .pop { animation: popUp 2.4s ease-in-out infinite; }
-.art .hand { transform-origin: 100px 100px; animation: tick 6s steps(60) infinite; }
-.art .mist circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: mist 2.4s ease-out infinite; }
-.art .spark { opacity: 0; animation: twinkle 2.8s ease-in-out infinite; }
-.art .shine { animation: shine 5.4s ease-in-out infinite; }
-.pcard:hover .art .it, .pdp-pic .art .it { animation-duration: 1.6s !important; }
-.lpic .spark, .cpic .spark, .tpic .spark, .lpic .shine, .cpic .shine, .tpic .shine, .cat-pic .shine { display: none; }
-@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-@keyframes swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-@keyframes walk { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-4px, -14px) rotate(-8deg); } 50% { transform: translate(0, 0) rotate(0); } 60% { transform: translate(0, 0) scale(1.04, .96); } }
-@keyframes jingle { 0%, 100% { transform: rotate(0) translateY(0); } 20% { transform: rotate(-5deg) translateY(-6px); } 40% { transform: rotate(4deg) translateY(0); } 60% { transform: rotate(-2deg); } }
-@keyframes puff { 0%, 60%, 100% { transform: scale(1); } 10% { transform: scale(1.04, .94); } 20% { transform: scale(.98, 1.03); } }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-@keyframes pendant { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
-@keyframes earring { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-@keyframes popUp { 0%, 60%, 100% { transform: translateY(0); } 20% { transform: translateY(-14px); } 35% { transform: translateY(0) scale(1.06, .94); } }
+.it-bangles { transform-origin: 100px 100px; animation-name: turn !important; }
+.it-sandal, .it-sneaker, .it-bottle, .it-textile, .it-watch, .it-necklace, .it-earrings, .it-rings, .it-clips { animation-name: drift !important; }
+.art .pend { transform-origin: 100px 96px; animation: pendant 4.5s cubic-bezier(.45,0,.55,1) infinite; }
+.art .sw { animation: earring 4s cubic-bezier(.45,0,.55,1) infinite; }
+.art .hand { transform-origin: 100px 100px; animation: tick 60s steps(60) infinite; }
+.art .mist, .art .spark { display: none; }
+.art .shine { animation: shine 9s ease-in-out infinite; }
+.art .floor { transform-origin: 100px 180px; animation: floor 6s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes drape { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes swing { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes turn { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes pendant { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes earring { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
 @keyframes tick { to { transform: rotate(360deg); } }
-@keyframes mist { 0%, 8% { opacity: 0; transform: translate(10px, 10px) scale(.3); } 25% { opacity: .95; } 70%, 100% { opacity: 0; transform: translate(-12px, -10px) scale(1.5); } }
-@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 40% { opacity: 1; transform: scale(1) rotate(45deg); } 60% { opacity: 1; transform: scale(1) rotate(60deg); } 80% { opacity: 0; transform: scale(.2) rotate(90deg); } }
-@keyframes shine { 0%, 62% { transform: skewX(-18deg) translateX(0); } 85%, 100% { transform: skewX(-18deg) translateX(360px); } }
-
-.art .floor { transform-origin: 100px 180px; animation: floor 3.2s ease-in-out infinite; }
-@keyframes floor { 0%, 100% { transform: scaleX(1); opacity: .22; } 50% { transform: scaleX(.88); opacity: .15; } }
+@keyframes shine { 0%, 70% { transform: skewX(-18deg) translateX(0); } 100% { transform: skewX(-18deg) translateX(360px); } }
+@keyframes floor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.96); } }
 .art.paused, .art.paused * { animation-play-state: paused !important; }
 /* 3D tilt that follows the pointer, like turning a real product in your hand */
 .pimg, .pdp-pic { transform: perspective(700px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform .25s ease-out; will-change: transform; }

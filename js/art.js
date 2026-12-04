@@ -3,10 +3,11 @@
 // URL in data.js (the 6th field), app.js shows that photo instead.
 "use strict";
 
+// [studio background, main colour, accent]: neutral backdrops and muted, fabric-like colours.
 const PALETTES = [
-  ["#f8d7e3", "#e23d7d", "#f4b400"], ["#dbeafe", "#2f6fdb", "#f59e0b"], ["#dcfce7", "#14946b", "#facc15"],
-  ["#ede9fe", "#7c3aed", "#f472b6"], ["#ffedd5", "#ea580c", "#0f766e"], ["#fef9c3", "#b45309", "#be123c"],
-  ["#e0f2fe", "#0e7490", "#f43f5e"], ["#fce7f3", "#9d174d", "#10b981"],
+  ["#f2f1ee", "#1f2a44", "#c9a96e"], ["#efeeeb", "#6b1f2a", "#d8c3a5"], ["#f3f2f0", "#4f5d3a", "#e6dccb"],
+  ["#eeedea", "#2f3e46", "#b08d57"], ["#f1efec", "#b98e72", "#3b3a36"], ["#f0efed", "#7a3b4a", "#c8b9a6"],
+  ["#efefed", "#2d5b57", "#d9cbb5"], ["#f2f0ed", "#3a3a3c", "#a68a64"],
 ];
 
 // Shared gradients and lighting filters, added to the page once. They give the drawings
@@ -15,9 +16,9 @@ const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidde
   <linearGradient id="dh-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".28" stop-color="#e5b53e"/><stop offset=".5" stop-color="#a5731a"/><stop offset=".72" stop-color="#f7da80"/><stop offset="1" stop-color="#94640f"/></linearGradient>
   <linearGradient id="dh-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#c8ccd4"/><stop offset=".52" stop-color="#868b95"/><stop offset=".75" stop-color="#eef0f4"/><stop offset="1" stop-color="#767b85"/></linearGradient>
   <radialGradient id="dh-pearl" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f6efe9"/><stop offset=".8" stop-color="#dcd0c8"/><stop offset="1" stop-color="#b9ada5"/></radialGradient>
-  <linearGradient id="dh-studio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="dh-studio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient>
   <radialGradient id="dh-spot" cx=".42" cy=".38" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="dh-vignette" cx=".5" cy=".45" r=".78"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
+  <radialGradient id="dh-vignette" cx=".5" cy=".45" r=".78"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></radialGradient>
   <linearGradient id="dh-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset=".82" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
   <filter id="dh-blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
   <filter id="dh-shiny" x="-25%" y="-25%" width="150%" height="150%">
@@ -25,18 +26,18 @@ const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidde
     <feSpecularLighting in="b" surfaceScale="5" specularConstant="1.2" specularExponent="24" lighting-color="#ffffff" result="s"><fePointLight x="50" y="20" z="110"/></feSpecularLighting>
     <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
     <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".9" k4="0" result="lit"/>
-    <feDropShadow in="lit" dx="1" dy="5" stdDeviation="3.5" flood-color="#000" flood-opacity=".28"/>
+    <feDropShadow in="lit" dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".18"/>
   </filter>
   <filter id="dh-fabric" x="-20%" y="-20%" width="140%" height="140%">
-    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 .62" result="weave"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.7 .38" result="weave"/>
     <feComposite in="weave" in2="SourceAlpha" operator="in" result="tex"/>
     <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
     <feDiffuseLighting in="b" surfaceScale="4" diffuseConstant="1.15" lighting-color="#ffffff" result="d"><feDistantLight azimuth="230" elevation="58"/></feDiffuseLighting>
     <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0" result="shaded"/>
     <feComposite in="tex" in2="shaded" operator="over" result="t"/>
     <feComposite in="t" in2="SourceAlpha" operator="in" result="t2"/>
-    <feDropShadow in="t2" dx="1" dy="6" stdDeviation="4" flood-color="#000" flood-opacity=".22"/>
+    <feDropShadow in="t2" dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".14"/>
   </filter>
 </defs></svg>`;
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => document.body.insertAdjacentHTML("afterbegin", ART_DEFS));
@@ -63,7 +64,7 @@ function drawItem(type, name, [bg, a, b]) {
   if (METAL_TYPES.includes(type)) a = /silver|oxidised/i.test(name) ? "url(#dh-silver)" : "url(#dh-gold)";
   const o = `stroke="#2b1a22" stroke-width="3" stroke-linejoin="round"`;
   const isTurtle = /turtle/i.test(name) && type !== "sweater";
-  const embroidery = (x, y, w) => Array.from({ length: Math.max(2, Math.floor(w / 14)) }, (_, i) => `<circle cx="${x + 7 + i * 14}" cy="${y}" r="3" fill="${b}"/>`).join("");
+  const embroidery = (x, y, w) => Array.from({ length: Math.max(2, Math.floor(w / 14)) }, (_, i) => `<circle cx="${x + 7 + i * 14}" cy="${y}" r="1.7" fill="${b}" opacity=".8"/>`).join("");
   switch (type) {
     case "necklace": {
       const pend = isTurtle ? turtle(100, 132, 1.25, b) : /heart|locket/i.test(name) ? `<path d="M100 150 C70 128 78 108 92 112 C97 113 100 118 100 120 C100 118 103 113 108 112 C122 108 130 128 100 150 Z" fill="${b}" ${o}/>`
@@ -132,9 +133,9 @@ function productArt(p) {
   const pal = PALETTES[p.id % PALETTES.length];
   const type = artType(p.name, p.category);
   const delay = -((p.id * 0.37) % 3).toFixed(2);
-  const sparks = JEWELLERY.includes(type) ? sparkle(40, 46, 9, delay) + sparkle(162, 70, 7, delay - 0.9) + sparkle(150, 160, 8, delay - 1.7) : "";
+  const sparks = "";
   // Thinner, softer outlines than a cartoon: a translucent dark edge, half as thick.
-  const item = drawItem(type, p.name, pal).replace(/stroke="#2b1a22" stroke-width="([\d.]+)"/g, (_, w) => `stroke="rgba(35,18,28,.42)" stroke-width="${(w * 0.5).toFixed(1)}"`);
+  const item = drawItem(type, p.name, pal).replace(/stroke="#2b1a22" stroke-width="([\d.]+)"/g, (_, w) => `stroke="rgba(0,0,0,.13)" stroke-width="${(w * 0.3).toFixed(1)}"`);
   const look = JEWELLERY.includes(type) || type === "bottle" ? "dh-shiny" : "dh-fabric";
-  return `<svg class="art" viewBox="0 0 200 200" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><rect width="200" height="200" fill="url(#dh-studio)"/><circle cx="100" cy="100" r="96" fill="url(#dh-spot)"/><ellipse class="floor" cx="100" cy="180" rx="54" ry="6" fill="#000" opacity=".22" filter="url(#dh-blur)"/><g class="it it-${type}" style="animation-delay:${delay}s"><g filter="url(#${look})">${item}</g></g><rect width="200" height="200" fill="url(#dh-vignette)"/>${sparks}<rect class="shine" x="-90" y="-20" width="44" height="240" fill="#fff" opacity=".28" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
+  return `<svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><rect width="200" height="200" fill="url(#dh-studio)"/><circle cx="100" cy="92" r="110" fill="url(#dh-spot)"/><ellipse class="floor" cx="100" cy="179" rx="58" ry="5" fill="#000" opacity=".16" filter="url(#dh-blur)"/><g class="it it-${type}" style="animation-delay:${delay}s"><g filter="url(#${look})">${item}</g></g><rect width="200" height="200" fill="url(#dh-vignette)"/>${sparks}<rect class="shine" x="-90" y="-20" width="60" height="240" fill="#fff" opacity=".12" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
 }
