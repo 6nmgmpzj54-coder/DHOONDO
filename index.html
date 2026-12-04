@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dhoondo</title>
+<meta name="description" content="Search and filter products across Pakistani brands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Outfit:wght@400;500;600;700&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/data.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<header class="band hero">
+  <div class="inner">
+    <span class="kicker">one search, every brand</span>
+    <h1>Dhoondo</h1>
+    <p>Type what you want, even with a spelling slip, and see which Pakistani brands sell it.</p>
+    <div class="sticker wobble" style="top:10px;left:4%;width:76px" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="cut" d="M50 6 L61 37 L94 38 L68 58 L78 91 L50 72 L22 91 L32 58 L6 38 L39 37 Z" fill="#ffe24a"/></svg></div>
+    <div class="sticker" style="top:40px;right:5%;width:84px;rotate:12deg" aria-hidden="true"><svg viewBox="0 0 100 90"><path class="cut" d="M50 84 C10 58 4 34 18 18 C30 6 46 12 50 26 C54 12 70 6 82 18 C96 34 90 58 50 84 Z" fill="#8f1453"/></svg></div>
+  </div>
+</header>
+
+<div class="band searchbar">
+  <form id="search-form" role="search">
+    <div class="field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="#2a0a1d" stroke-width="3"/><path d="M15 15 L22 22" stroke="#2a0a1d" stroke-width="3" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Try: turtle necklace, lawn suit, khussa…" aria-label="Search products" autocomplete="off">
+    </div>
+    <button class="go" type="submit">Dhoondo</button>
+  </form>
+  <div class="tries">
+    <span>Try:</span>
+    <button type="button" data-try="jhumki">jhumki</button>
+    <button type="button" data-try="lawn suit">lawn suit</button>
+    <button type="button" data-try="turtle neck">turtle neck</button>
+    <button type="button" data-try="perfum">perfum</button>
+    <button type="button" data-try="churiyan">churiyan</button>
+    <button type="button" id="replay" class="btn" style="padding:2px 10px;font-size:.85rem;box-shadow:2px 2px 0 var(--ink)">▶ Replay demo</button>
+  </div>
+</div>
+
+<main class="band">
+  <div class="inner">
+    <div class="filters">
+      <div class="chips" id="cats" role="group" aria-label="Category"></div>
+      <div class="selects">
+        <select id="brand" aria-label="Brand"></select>
+        <label class="price-filter" for="price">Up to <input id="price" type="range" min="500" max="20000" step="500" value="20000"><span id="price-val">Rs 20,000</span></label>
+        <select id="sort" aria-label="Sort by"><option value="best">Best match</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
+      </div>
+    </div>
+    <p class="fix" id="fix" role="status" hidden></p>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div class="grid" id="results"></div>
+
+    <section class="everywhere-box">
+      <h2>Search every brand's own website for "<span id="ev-q"></span>"</h2>
+      <div id="everywhere"></div>
+      <p class="note">Yellow brands have a match in this app's catalogue. Each link opens a web search limited to that brand's site, so you see what they really have in stock.</p>
+    </section>
+    <p class="note">The brand names are real. The products and prices here are example listings to show how the app works, not live stock. Connect real product feeds before using it to shop.</p>
+  </div>
+</main>
+
+<footer>made for Pakistani shoppers ✦</footer>
+</body>
+</html>
