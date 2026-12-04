@@ -1,6 +1,6 @@
 // Brand list and SAMPLE product catalogue.
-// The brands are real Pakistani brands. The products, names and prices below are
-// illustrative examples only, not live stock. Replace them with real data from
+// The brands are real Pakistani brands. The products, names, prices, sales and
+// trending numbers below are illustrative examples only, not live stock. Replace them with real data from
 // each brand (a feed, an API or your own spreadsheet) before relying on them.
 
 const BRANDS = [
@@ -23,7 +23,8 @@ const BRANDS = [
   { id: "ego", name: "Ego", domain: "wearego.com" },
 ];
 
-// [brand id, product name, category, price in PKR, extra search tags]
+// [brand id, product name, category, price in PKR, extra search tags, optional photo URL]
+// Add a photo URL as the 6th value to show a real picture instead of the drawing.
 const PRODUCTS = [
   ["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle sea animal pendant chain gold"],
   ["sapphire", "Sea Turtle Pendant Necklace", "Jewellery", 2290, "turtle ocean pendant chain silver"],
@@ -107,4 +108,21 @@ const SYNONYMS = {
   turtleneck: "turtleneck", tortoise: "turtle", kachua: "turtle", kachwa: "turtle",
   tshirt: "t-shirt", tee: "t-shirt", jean: "jeans", hoody: "hoodie",
   chadar: "shawl", shawal: "shawl", dupata: "dupatta", ring: "rings", payal: "anklet",
+};
+
+// SAMPLE sales. Followers of a brand get a notification when it has a sale.
+// percent applies to every product of that brand (or only one category if set).
+const SALES = [
+  { brand: "khaadi", title: "Winter Sale", percent: 30, endsInDays: 5 },
+  { brand: "limelight", title: "Jewellery Week", percent: 20, category: "Jewellery", endsInDays: 3 },
+  { brand: "outfitters", title: "Black Friday", percent: 40, endsInDays: 2 },
+  { brand: "sapphire", title: "Flat 25% Off", percent: 25, endsInDays: 7 },
+  { brand: "stylo", title: "Shoe Fest", percent: 15, category: "Footwear", endsInDays: 4 },
+  { brand: "breakout", title: "Season End", percent: 35, endsInDays: 6 },
+];
+
+// Clothing and footwear sizes shown on the product page
+const SIZES = {
+  Women: ["XS", "S", "M", "L", "XL"], Men: ["S", "M", "L", "XL", "XXL"], Kids: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"],
+  Footwear: ["36", "37", "38", "39", "40", "41", "42"],
 };

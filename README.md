@@ -1,54 +1,78 @@
 # Dhoondo
 
-Search and filter products across Pakistani brands. Type what you want, for example `turtle neckless`, and Dhoondo fixes the spelling, finds the matching products and shows which brands sell them.
+Search, compare and buy products from Pakistani brands in one app. Type what you want, for example `turtle neckless`. Dhoondo fixes the spelling, shows every matching product with its picture, and tells you which brands sell it and at what price. You can then buy it without leaving the app.
 
 Plain HTML, CSS and JavaScript. No build step, nothing to install. The only external load is Google Fonts.
 
+> **This is a demo store.** The brand names are real. The products, prices, sales and trending numbers are examples, and checkout doesn't charge any money. See [What is a demo](#what-is-a-demo-and-what-you-need-for-real) below.
+
 ## Features
 
+- **Opening animation:** a shopping bag with a magnifying glass drops in, the name rises letter by letter and a loading bar fills. Tap to skip. It's turned off for people who choose reduced motion.
 - **One search across 17 brands:** Khaadi, Sapphire, Gul Ahmed, J., Limelight, Outfitters, Alkaram Studio, Generation, Nishat Linen, Sana Safinaz, Zeen, Bonanza Satrangi, Maria B, Beechtree, Breakout, Stylo, Ego.
 - **Spelling correction:** `neckless` → necklace, `jhumki` → jhumka, `perfum` → perfume, plus Urdu words like `churiyan` → bangles and `kachua` → turtle.
-- **Whole-word matching:** "turtle necklace" finds necklaces, while "turtle neck" finds turtleneck sweaters.
-- **Filters:** category, brand and maximum price, with sorting by best match or price.
-- **Links to the real shops:** every result, and every brand, links to a web search limited to that brand's own website.
-- **Intro animation:** the search box types "turtle neckless" by itself and the results pop in. Click "Replay demo" to watch it again.
+- **Which brand has it:** every product card shows its brand. Search results list the brands that have a match. Each product page has a "Which brands have this?" panel that compares the same kind of item across brands, cheapest first.
+- **Product pictures:** each product has a drawn picture. You can add a real photo URL as the 6th value of any product (see below).
+- **Trending:** trending products, and a trending-brands ranking. Products on sale and products you view rank higher.
+- **Sale notifications:** follow brands to get an alert when they go on sale. Alerts appear in the bell menu and as pop-up messages. You can also turn on phone and desktop notifications when the app runs on its own website, such as GitHub Pages.
+- **User profiles:** each person gets their own profile, with their own cart, wishlist, followed brands, saved cards, address and order history. You can have several profiles on one device and switch between them, or continue as a guest.
+- **Buy inside the app:** pick a size and quantity, add to cart or use Buy now, then check out:
+  - your delivery address, filled in from your profile,
+  - standard or express delivery (free standard delivery over Rs 3,000),
+  - payment by debit or credit card, saved card, JazzCash or Easypaisa, or cash on delivery.
+
+  The card form checks the number (Luhn check), detects Visa or Mastercard, and checks the expiry date and security code. If you save a card, only the brand, last 4 digits and expiry are kept.
+- **Order tracking:** after checkout you get an order number, a confirmation animation and a status timeline.
+- **Pro design:** clean layout, light and dark mode (follows your device), a phone bottom bar, and it works at phone width.
 
 ## Project structure
 
 ```
 dhoondo/
-├── index.html      # page layout
+├── index.html      # page shell: splash, top bar, bottom bar
 ├── css/
-│   └── style.css   # pink theme, stickers, cards, animations
+│   └── style.css   # theme (light + dark), layout, animations
 ├── js/
-│   ├── data.js     # brand list, product catalogue, spelling fixes
-│   └── app.js      # search, filters, results, intro animation
+│   ├── data.js     # brands, product catalogue, spelling fixes, sales, sizes
+│   ├── art.js      # draws the product pictures (SVG)
+│   ├── store.js    # user profiles saved on this device
+│   └── app.js      # search, pages, trending, alerts, cart, checkout
 ├── README.md
 ├── LICENSE
 ├── .gitignore
 └── .nojekyll
 ```
 
-## Important: the product data is a sample
-
-The brand names and website addresses are real. The products and prices in `js/data.js` are **example listings** written to show how the app works. They are not live stock. To make Dhoondo show real products, replace the `PRODUCTS` list with real data, for example:
-
-- product feeds or exports the brands provide,
-- your own spreadsheet saved as JSON,
-- a small backend that collects products from each brand's site (check each site's terms of use first).
+## Editing the data (`js/data.js`)
 
 Each product is one line:
 
 ```js
-["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle pendant chain gold"],
-// brand id,   product name,            category,   price, extra search words
+["limelight", "Turtle Charm Necklace", "Jewellery", 1490, "turtle pendant chain gold", "https://example.com/photo.jpg"],
+// brand id,   product name,            category,   price, extra search words,           optional photo URL
 ```
 
-To add a brand, add it to `BRANDS` with an `id`, `name` and `domain`.
+- **Add a brand:** add it to `BRANDS` with an `id`, `name` and `domain`.
+- **Add a sale:** add a line to `SALES`. Use `{ brand: "zeen", title: "Eid Sale", percent: 20, endsInDays: 4 }`, and add `category: "Jewellery"` to limit the sale to one category. Everyone who follows that brand gets an alert.
+- **Change sizes:** edit `SIZES` (by category).
+
+## What is a demo, and what you need for real
+
+| Part | In this demo | For a real store |
+|---|---|---|
+| Products and prices | Example listings | Product feeds or APIs from each brand, under an agreement with them |
+| Sales | The `SALES` list | Sales data from the brands, checked on a server |
+| Trending | Example popularity, plus your own views | Real view and sales counts from a server |
+| Profiles | Saved in this browser only (localStorage) | Sign-up and login with a server and database |
+| Card payments | **No money is charged. Card numbers are never stored or sent.** | A Pakistani payment gateway, for example Safepay, PayFast, or JazzCash and Easypaisa merchant accounts, plus a backend. Never handle raw card numbers yourself. |
+| Orders | Saved on this device | Sent to each brand's order system, which fulfils and ships them |
+| Notifications | In-app, plus browser notifications while the page is open | Push notifications with a service worker and a push server |
+
+Use the test card `4242 4242 4242 4242`, any future expiry and any 3-digit code. Don't type a real card into the demo.
 
 ## Run locally
 
-Open `index.html` in a browser, keeping the `css/` and `js/` folders next to it. Or serve the folder:
+Open `index.html` in a browser, keeping the `css/` and `js/` folders next to it. Or serve the folder, which is needed for browser notifications:
 
 ```bash
 python3 -m http.server 8000
