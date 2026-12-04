@@ -198,7 +198,7 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salaam! What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondo's sale picks">${mascot()}</button></div>
+      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salam! What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondo's sale picks">${mascot()}</button></div>
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
 
@@ -644,7 +644,7 @@ $("buddy-art").innerHTML = mascot();
 Voice.onFirstTouch = () => {
   const me = Store.me(), name = me && !me.guest ? " " + me.name : "";
   Voice.sfx("hello");
-  Voice.say(me ? `Salaam${name}! I'm Dhoondo. What should I find for you today?` : "Salaam! I'm Dhoondo, your shopping buddy. Tell me your name to get started!");
+  Voice.say(`Salam${name}! What should I dhoondo for you?`);
 };
 render();
 splash(() => { if (!Store.me()) openProfileModal(); else welcome(); });

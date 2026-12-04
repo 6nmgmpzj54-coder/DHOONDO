@@ -17,8 +17,9 @@ const Voice = (() => {
     if (!synth) return;
     const vs = synth.getVoices(); if (!vs.length) return;
     const en = vs.filter(v => /^en/i.test(v.lang));
-    const pref = [/en-IN/i, /en-GB/i, /en-US/i];
-    voice = pref.map(r => en.find(v => r.test(v.lang) && /female|zira|samantha|google|natural/i.test(v.name)) || en.find(v => r.test(v.lang))).find(Boolean) || en[0] || vs[0];
+    // For a cute cartoon sound, try a child voice first, then light, bright voices.
+    const cute = [/\bAna\b/i, /Junior/i, /Aria|Jenny/i, /Samantha/i, /Google UK English Female/i, /Google US English/i, /Zira/i, /Veena|Heera/i, /Karen|Tessa|Moira|Fiona/i, /female/i];
+    voice = cute.map(r => en.find(v => r.test(v.name))).find(Boolean) || en.find(v => /en-(IN|GB|US)/i.test(v.lang)) || en[0] || vs[0];
   }
   if (synth) { pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice); }
 
@@ -71,10 +72,11 @@ const Voice = (() => {
     if (muted || !unlocked) return;
     if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); return; }
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    // Spell "dhoondo" the way it sounds, so the voice says it right.
+    const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe"));
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-GB";
-    u.pitch = 1.7; u.rate = 1.08; u.volume = 1;
+    u.pitch = 2; u.rate = 1.15; u.volume = 1;
     u.onstart = () => talking(true);
     u.onend = u.onerror = () => talking(false);
     // Some browsers never fire onend: stop the mouth after a safe guess.
