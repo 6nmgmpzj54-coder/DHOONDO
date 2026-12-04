@@ -2,7 +2,7 @@
 
 Search, compare and buy products from Pakistani brands in one app. Type what you want, for example `turtle neckless`. Dhoondo fixes the spelling, shows every matching product with its picture, and tells you which brands sell it and at what price. You can then buy it without leaving the app.
 
-**Live site:** https://6nmgmpzj54-coder.github.io/Xyz/
+**Live site:** https://6nmgmpzj54-coder.github.io/DHOONDO/
 
 Plain HTML, CSS and JavaScript. No build step, nothing to install. The only external load is Google Fonts.
 
