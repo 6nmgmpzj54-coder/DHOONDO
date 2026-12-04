@@ -232,7 +232,7 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salam! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondu's sale picks">${mascot()}</button></div>
+      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondu's sale picks">${mascot()}</button></div>
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
 
@@ -791,7 +791,7 @@ $("buddy-art").innerHTML = mascot();
 // Dhoondo calls out its own name, then says salam. Also used the first time the person taps or types.
 // On the opening screen its words also appear in a bubble over its head.
 function greet(onDone) {
-  const me = Store.me(), name = me && !me.guest ? " " + me.name : "", line = `Salam${name}! I'm Dhoondu. What should I dhoondo for you?`;
+  const me = Store.me(), name = me && !me.guest ? " " + me.name : "", line = `Hi${name}! I'm Dhoondu. What should I dhoondo for you?`;
   const sp = document.querySelector("#splash .sp-say"), show = t => { if (sp) { sp.textContent = t; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); } };
   Voice.sfx("jingle");
   show("Dhoondo!");
