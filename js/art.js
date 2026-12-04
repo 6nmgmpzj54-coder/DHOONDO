@@ -36,21 +36,21 @@ function drawItem(type, name, [bg, a, b]) {
         : /butterfly/i.test(name) ? `<g fill="${b}" ${o}><path d="M100 128 C80 104 66 116 74 132 C66 146 84 152 100 136 Z"/><path d="M100 128 C120 104 134 116 126 132 C134 146 116 152 100 136 Z"/></g>`
         : `<path d="M100 112 L116 132 L100 156 L84 132 Z" fill="${b}" ${o}/><circle cx="100" cy="132" r="5" fill="#fff"/>`;
       const beads = /pearl|kundan|layered|collar/i.test(name) ? Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 46 + t * 108, y = 52 + Math.sin(t * Math.PI) * 52; return `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#2b1a22" stroke-width="1.5"/>`; }).join("") : "";
-      return `<path d="M46 50 Q100 140 154 50" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>${beads}${pend}`;
+      return `<path d="M46 50 Q100 140 154 50" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>${beads}<g class="pend">${pend}</g>`;
     }
     case "earrings": {
       const one = x => /hoop/i.test(name) ? `<circle cx="${x}" cy="110" r="26" fill="none" stroke="${a}" stroke-width="7"/><circle cx="${x}" cy="110" r="29" fill="none" stroke="#2b1a22" stroke-width="2"/>`
         : /stud/i.test(name) && /turtle/i.test(name) ? turtle(x, 100, 1.1, b)
         : /pearl/i.test(name) ? `<circle cx="${x}" cy="72" r="6" fill="${b}" ${o}/><line x1="${x}" y1="78" x2="${x}" y2="104" stroke="#2b1a22" stroke-width="2"/><circle cx="${x}" cy="118" r="15" fill="#fff" ${o}/>`
         : `<circle cx="${x}" cy="66" r="8" fill="${b}" ${o}/><path d="M${x - 24} 128 Q${x} 72 ${x + 24} 128 Z" fill="${a}" ${o}/>${[-18, -6, 6, 18].map(d => `<circle cx="${x + d}" cy="138" r="5" fill="${b}" stroke="#2b1a22" stroke-width="1.5"/>`).join("")}`;
-      return one(66) + one(134);
+      return [66, 134].map((x, i) => `<g class="sw" style="transform-origin:${x}px 62px;animation-delay:${i * -0.7}s">${one(x)}</g>`).join("");
     }
     case "bangles": return [0, 1, 2, 3].map(i => `<ellipse cx="${100}" cy="${78 + i * 16}" rx="56" ry="22" fill="none" stroke="${[a, b, "#fff", a][i]}" stroke-width="9"/>`).join("") + `<ellipse cx="100" cy="78" rx="61" ry="27" fill="none" stroke="#2b1a22" stroke-width="2"/><ellipse cx="100" cy="126" rx="61" ry="27" fill="none" stroke="#2b1a22" stroke-width="2"/>`;
-    case "rings": return [70, 100, 130].map((x, i) => `<circle cx="${x}" cy="118" r="22" fill="none" stroke="${i % 2 ? b : a}" stroke-width="8"/><path d="M${x - 9} 92 L${x} 80 L${x + 9} 92 L${x} 100 Z" fill="#fff" ${o}/>`).join("");
+    case "rings": return [70, 100, 130].map((x, i) => `<g class="pop" style="animation-delay:${i * 0.25}s"><circle cx="${x}" cy="118" r="22" fill="none" stroke="${i % 2 ? b : a}" stroke-width="8"/><path d="M${x - 9} 92 L${x} 80 L${x + 9} 92 L${x} 100 Z" fill="#fff" ${o}/></g>`).join("");
     case "anklet": return `<path d="M30 96 Q100 150 170 96" fill="none" stroke="${a}" stroke-width="5"/>` + [50, 75, 100, 125, 150].map((x, i) => `<circle cx="${x}" cy="${118 + (i === 2 ? 14 : i % 2 ? 9 : 2)}" r="7" fill="${b}" ${o}/>`).join("");
     case "tikka": return `<line x1="100" y1="30" x2="100" y2="92" stroke="${a}" stroke-width="4" stroke-dasharray="6 4"/><circle cx="100" cy="100" r="12" fill="${b}" ${o}/><path d="M100 114 C126 134 120 168 100 168 C80 168 74 134 100 114 Z" fill="${a}" ${o}/><circle cx="100" cy="146" r="7" fill="#fff"/>`;
-    case "watch": return `<rect x="86" y="30" width="28" height="140" rx="10" fill="${a}" ${o}/><circle cx="100" cy="100" r="34" fill="#fff" ${o}/><path d="M100 80 V100 L114 108" fill="none" stroke="#2b1a22" stroke-width="3" stroke-linecap="round"/>`;
-    case "clips": return [60, 100, 140].map((x, i) => `<path d="M${x - 16} 80 Q${x} 60 ${x + 16} 80 L${x + 10} 132 Q${x} 140 ${x - 10} 132 Z" fill="${[a, b, "#fff"][i]}" ${o}/>`).join("");
+    case "watch": return `<rect x="86" y="30" width="28" height="140" rx="10" fill="${a}" ${o}/><circle cx="100" cy="100" r="34" fill="#fff" ${o}/><g class="hand"><path d="M100 76 V100" stroke="#2b1a22" stroke-width="3" stroke-linecap="round"/></g><path d="M100 100 L114 108" stroke="#2b1a22" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="3.5" fill="#2b1a22"/>`;
+    case "clips": return [60, 100, 140].map((x, i) => `<g class="pop" style="animation-delay:${i * 0.25}s"><path d="M${x - 16} 80 Q${x} 60 ${x + 16} 80 L${x + 10} 132 Q${x} 140 ${x - 10} 132 Z" fill="${[a, b, "#fff"][i]}" ${o}/></g>`).join("");
     case "shawl": return `<path d="M40 56 L160 56 L150 150 L50 150 Z" fill="${a}" ${o}/><path d="M50 150 L150 150" stroke="${b}" stroke-width="10"/>${embroidery(52, 76, 96)}${/turtle/i.test(name) ? turtle(78, 110, .8, b) + turtle(122, 112, .8, "#fff") : `<path d="M60 104 Q100 84 140 104" fill="none" stroke="${b}" stroke-width="4"/>`}${[60, 80, 100, 120, 140].map(x => `<line x1="${x}" y1="152" x2="${x}" y2="166" stroke="#2b1a22" stroke-width="2"/>`).join("")}`;
     case "kurta": case "suit": case "frock": {
       const long = type === "frock" ? `<path d="M76 92 L56 168 L144 168 L124 92 Z" fill="${a}" ${o}/>` : `<path d="M74 60 L126 60 L130 168 L70 168 Z" fill="${a}" ${o}/>`;
@@ -80,7 +80,7 @@ function drawItem(type, name, [bg, a, b]) {
       ? `<path d="M30 130 Q36 96 90 100 Q120 102 150 84 Q172 88 170 120 Q160 146 120 146 L40 146 Q28 142 30 130 Z" fill="${a}" ${o}/>${embroidery(60, 118, 80)}<path d="M150 84 Q164 70 176 76" fill="none" stroke="${b}" stroke-width="4"/>`
       : `<path d="M30 140 L170 140 L170 152 L30 152 Z" fill="${b}" ${o}/>${/heel/i.test(name) ? `<rect x="140" y="152" width="18" height="22" fill="${b}" ${o}/>` : ""}<path d="M60 140 Q70 96 100 98 Q130 100 140 140" fill="none" stroke="${a}" stroke-width="10"/><path d="M84 140 L110 104" stroke="${a}" stroke-width="8"/>`;
     case "sneaker": return `<path d="M26 136 Q30 96 64 92 L92 108 Q130 112 170 124 Q178 136 170 148 L30 148 Q24 144 26 136 Z" fill="${a}" ${o}/><path d="M26 144 L172 144" stroke="#fff" stroke-width="8"/>${[70, 82, 94].map(x => `<line x1="${x}" y1="100" x2="${x + 8}" y2="116" stroke="#fff" stroke-width="3"/>`).join("")}`;
-    case "bottle": return `<rect x="66" y="74" width="68" height="94" rx="14" fill="${a}" ${o}/><rect x="86" y="46" width="28" height="28" fill="${b}" ${o}/><rect x="80" y="100" width="40" height="40" rx="4" fill="#fff" opacity=".9"/><text x="100" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#2b1a22" font-family="sans-serif">${/oud/i.test(name) ? "OUD" : /mist/i.test(name) ? "MIST" : "EDP"}</text>`;
+    case "bottle": return `<rect x="66" y="74" width="68" height="94" rx="14" fill="${a}" ${o}/><g class="mist" fill="#fff" stroke="#2b1a22" stroke-width="1.2">${[[74, 44, 6], [62, 34, 8], [52, 22, 5], [78, 26, 4]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:${i * 0.18}s"/>`).join("")}</g><rect x="86" y="46" width="28" height="28" fill="${b}" ${o}/><rect x="80" y="100" width="40" height="40" rx="4" fill="#fff" opacity=".9"/><text x="100" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#2b1a22" font-family="sans-serif">${/oud/i.test(name) ? "OUD" : /mist/i.test(name) ? "MIST" : "EDP"}</text>`;
     case "textile": return /towel/i.test(name)
       ? [0, 1, 2].map(i => `<rect x="${44 + i * 6}" y="${126 - i * 26}" width="${112 - i * 12}" height="26" rx="6" fill="${[a, b, "#fff"][i]}" ${o}/>`).join("")
       : /cushion/i.test(name) ? `<rect x="40" y="70" width="70" height="70" rx="12" fill="${a}" ${o}/><rect x="92" y="84" width="70" height="70" rx="12" fill="${b}" ${o}/>${embroidery(100, 118, 54)}`
@@ -89,8 +89,15 @@ function drawItem(type, name, [bg, a, b]) {
   return "";
 }
 
+// Each kind of item moves in its own way (see "product animations" in style.css):
+// jewellery swings and sparkles, clothes sway on a hanger, shoes walk, bags swing, perfume sprays.
+const JEWELLERY = ["necklace", "earrings", "bangles", "rings", "anklet", "tikka", "watch", "clips"];
+const sparkle = (x, y, s, d) => `<path class="spark" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" fill="#fff" stroke="#f4b400" stroke-width="1.5"/>`;
+
 function productArt(p) {
   const pal = PALETTES[p.id % PALETTES.length];
   const type = artType(p.name, p.category);
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><circle cx="100" cy="104" r="78" fill="#fff" opacity=".55"/><ellipse cx="100" cy="182" rx="60" ry="7" fill="#2b1a22" opacity=".08"/>${drawItem(type, p.name, pal)}</svg>`;
+  const delay = -((p.id * 0.37) % 3).toFixed(2);
+  const sparks = JEWELLERY.includes(type) ? sparkle(40, 46, 9, delay) + sparkle(162, 70, 7, delay - 0.9) + sparkle(150, 160, 8, delay - 1.7) : "";
+  return `<svg class="art" viewBox="0 0 200 200" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><circle class="halo" cx="100" cy="104" r="78" fill="#fff" opacity=".55"/><ellipse class="floor" cx="100" cy="182" rx="60" ry="7" fill="#2b1a22" opacity=".08"/><g class="it it-${type}" style="animation-delay:${delay}s">${drawItem(type, p.name, pal)}</g>${sparks}<rect class="shine" x="-90" y="-20" width="44" height="240" fill="#fff" opacity=".28" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
 }

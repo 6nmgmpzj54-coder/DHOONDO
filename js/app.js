@@ -110,7 +110,25 @@ function addToCart(pid, size, qty = 1) {
   const p = items[pid];
   if (SIZES[p.category] && !size) { location.hash = "#product-" + pid; toast("Pick a size first."); return; }
   Store.update(me => { const ex = me.cart.find(c => c.pid === pid && c.size === (size || "")); ex ? ex.qty += qty : me.cart.push({ pid, size: size || "", qty }); });
-  toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
+  flyToCart(); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
+}
+// The product picture shrinks and flies in an arc into the cart icon.
+function flyToCart() {
+  const src = (ui.lastClick && ui.lastClick.closest(".pcard")?.querySelector(".pimg")) || document.querySelector(".pdp-pic");
+  const cart = [...document.querySelectorAll('a[href="#cart"]')].find(el => el.offsetParent && el.getBoundingClientRect().width);
+  if (!src || !cart || reduceMotion || !document.body.animate) return;
+  const a = src.getBoundingClientRect(), b = cart.getBoundingClientRect();
+  const fly = document.createElement("div"); fly.className = "fly";
+  fly.innerHTML = (src.querySelector("svg.art, img") || src).outerHTML;
+  Object.assign(fly.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px" });
+  document.body.appendChild(fly);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const anim = fly.animate([
+    { transform: "translate(0,0) scale(1)", opacity: 1 },
+    { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 120}px) scale(.45) rotate(-12deg)`, opacity: 1, offset: 0.45 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.06) rotate(20deg)`, opacity: .6 },
+  ], { duration: 800, easing: "cubic-bezier(.5,0,.6,1)" });
+  anim.onfinish = () => { fly.remove(); cart.classList.remove("cart-bump"); void cart.offsetWidth; cart.classList.add("cart-bump"); };
 }
 function cartTotals(cart) {
   const sub = cart.reduce((s, c) => s + priceOf(items[c.pid]) * c.qty, 0);
@@ -440,6 +458,7 @@ function doSearch(q) { ui.q = q; if (location.hash !== "#search") location.hash 
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
+  ui.lastClick = t;
   const a = t.dataset.act, pid = t.dataset.pid !== undefined ? +t.dataset.pid : null;
   if (a === "wish") { if (!ensureProfile()) return; Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
   else if (a === "add") addToCart(pid);
