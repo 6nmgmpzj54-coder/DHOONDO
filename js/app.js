@@ -263,6 +263,7 @@ const views = {
     <form class="bigsearch" data-form="search" role="search"><span class="ico">${ICON.search}</span><input id="search-q" type="search" value="${esc(ui.q)}" placeholder="Search products across all brands" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
     <div class="filters">
       <div class="chips" role="group" aria-label="Category">${CATEGORIES.map(c => `<button type="button" class="chip${ui.category === c ? " on" : ""}" data-act="cat" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      ${ui.category === "Fragrance" || /perfume|fragrance|mist|attar|cologne|parfum|toilette/.test(label) ? `<div class="chips sub" role="group" aria-label="Fragrance type">${[["All fragrances", "fragrance"], ["For women", "perfume women"], ["For men", "perfume men"], ["Body mists", "body mist"], ["Attar & oud", "oud"], ["Gift sets", "gift set"]].map(([t, q]) => `<button type="button" class="chip${(r.label || "") === q ? " on" : ""}" data-act="q" data-q="${q}">${t}</button>`).join("")}</div>` : ""}
       <div class="frow">
         <select id="f-brand" aria-label="Brand">${brandSel}</select>
         <label class="range" for="f-price">Up to <b>${fmt(ui.maxPrice)}</b><input id="f-price" type="range" min="500" max="20000" step="500" value="${ui.maxPrice}"></label>

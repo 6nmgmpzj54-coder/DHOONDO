@@ -545,6 +545,9 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .style-head h1 svg, .style-with h2 svg { width: 22px; height: 22px; fill: var(--accent); }
 .style-head p { margin: 0; max-width: 560px; }
 .chips.occ { margin-bottom: 18px; }
+.chips.sub { margin-top: 8px; }
+.chips.sub .chip { font-size: .8rem; padding: 5px 12px; }
+.chips.sub .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .look-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 8px; }
 .look-pic.big { border-radius: 22px; box-shadow: var(--shadow); }
 .look-info { display: grid; gap: 12px; justify-items: start; }

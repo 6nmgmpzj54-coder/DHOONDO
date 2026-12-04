@@ -106,6 +106,19 @@ const PRODUCTS = [
   ["breakout", "Citrus Rush Body Spray", "Fragrance", 990, "body spray perfume fragrance citrus deodorant men"],
   ["jdot", "Mini Perfume Gift Set (4)", "Fragrance", 3290, "perfume fragrance gift set travel unisex men women"],
   ["khaadi", "Sandalwood Bloom Perfume", "Fragrance", 2790, "perfume fragrance sandalwood floral eid women"],
+  ["zeen", "Cherry Blossom Body Mist", "Fragrance", 1290, "body mist spray cherry blossom floral perfume fragrance women"],
+  ["beechtree", "Coconut Vanilla Body Mist", "Fragrance", 1190, "body mist spray coconut vanilla sweet perfume fragrance women"],
+  ["limelight", "Pink Berry Body Mist", "Fragrance", 1090, "body mist spray berry fruity perfume fragrance women"],
+  ["sanasafinaz", "Lavender Dream Body Mist", "Fragrance", 1450, "body mist spray lavender calm perfume fragrance women"],
+  ["ego", "Peach Fizz Body Mist", "Fragrance", 990, "body mist spray peach fruity perfume fragrance women"],
+  ["outfitters", "Ocean Breeze Body Mist for Men", "Fragrance", 1290, "body mist spray ocean fresh perfume fragrance men"],
+  ["jdot", "Leather Oud Perfume for Men", "Fragrance", 4900, "perfume fragrance leather oud woody men"],
+  ["gulahmed", "Black Pepper Cologne", "Fragrance", 2690, "perfume fragrance cologne spicy pepper men"],
+  ["bonanza", "Blue Steel Eau de Parfum", "Fragrance", 2990, "perfume fragrance eau de parfum fresh blue men"],
+  ["alkaram", "Cedarwood Eau de Toilette", "Fragrance", 2490, "perfume fragrance eau de toilette cedar woody men"],
+  ["sapphire", "Peony Musk Eau de Parfum", "Fragrance", 3290, "perfume fragrance eau de parfum peony musk floral women"],
+  ["mariab", "Velvet Rose Perfume", "Fragrance", 3590, "perfume fragrance rose velvet floral evening women"],
+  ["zeen", "Golden Amber Perfume", "Fragrance", 2890, "perfume fragrance amber warm sweet women"],
 ];
 
 // Common misspellings and Urdu/English alternatives -> the word used in the catalogue
@@ -115,7 +128,7 @@ const SYNONYMS = {
   churi: "bangles", churiyan: "bangles", bangle: "bangles", kara: "bangles",
   kurti: "kurta", kurtis: "kurta", qameez: "kameez", shalwaar: "shalwar", salwar: "shalwar",
   shoes: "footwear", joota: "footwear", jooti: "khussa", chappal: "chappal",
-  perfum: "perfume", parfume: "perfume", parfum: "perfume", perfumes: "perfume", scent: "perfume", scents: "perfume", cologne: "perfume", khushbu: "perfume", khushboo: "perfume", itr: "attar", ittar: "attar", fragrances: "fragrance", deo: "deodorant",
+  perfum: "perfume", parfume: "perfume", parfum: "perfume", perfumes: "perfume", scent: "perfume", scents: "perfume", cologne: "perfume", khushbu: "perfume", khushboo: "perfume", itr: "attar", ittar: "attar", fragrances: "fragrance", deo: "deodorant", mists: "mist", bodymist: "body mist", edp: "parfum", edt: "toilette",
   mens: "men", gents: "men", male: "men", ladies: "women", womens: "women", female: "women", girls: "women",
   purse: "bag", handbag: "bag", bags: "bag",
   turtleneck: "turtleneck", tortoise: "turtle", kachua: "turtle", kachwa: "turtle",
