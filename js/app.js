@@ -235,9 +235,6 @@ const views = {
     <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
     <div class="rail">${SALES.map(saleCard).join("")}</div>
 
-    <div class="sec-head"><h2>${ICON.style} Style ideas</h2><a href="#style">See all looks</a></div>
-    <div class="rail look-rail">${looks.slice(0, 6).map(lookCard).join("")}</div>
-
     <div class="sec-head"><h2>Shop by category</h2></div>
     <div class="cats">${CATEGORIES.slice(1).map(c => { const p = items.find(x => x.category === c); return `<button type="button" class="cat" data-act="cat" data-cat="${esc(c)}"><span class="cat-pic">${pic(p)}</span><span>${esc(c)}</span></button>`; }).join("")}</div>
 
