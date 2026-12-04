@@ -192,18 +192,23 @@ const Voice = (() => {
     // A gentle lift keeps natural voices sweet and childlike without sounding like a chipmunk or a robot.
     u.pitch = natural ? 1.35 : 1.6; u.rate = opts.rate || 1.05; u.volume = 1;
     u.onstart = () => talking(true);
-    u.onend = u.onerror = () => { talking(false); done(); };
+    u.onend = () => { talking(false); done(); };
+    u.onerror = ev => { talking(false); if (ev && ev.error === "not-allowed") retry = { text, opts }; done(); };
     // Some browsers never fire onend: stop the mouth after a safe guess.
     talking(true, 1500 + text.length * 90);
     setTimeout(done, 2500 + text.length * 110);
+    if (synth.paused) synth.resume();
     synth.speak(u);
   }
 
   // Some browsers let a site play sound straight away (for example a site you visit often).
   // Returns true if this one does, so Dhoondo can talk as soon as the app opens.
+  // Talking (speech) needs a tap on this page in every browser, even where music may autoplay,
+  // so this is only true after the person has already tapped or typed on this page.
   function tryAutoplay() {
     if (unlocked) return true;
-    try { const c = audio(); if (c && c.state === "running") { unlocked = true; startMusic(); preloadClips(); return true; } } catch (e) { /* no audio */ }
+    const tapped = navigator.userActivation && navigator.userActivation.hasBeenActive;
+    try { const c = audio(); if (tapped && c && c.state === "running") { unlocked = true; startMusic(); preloadClips(); return true; } } catch (e) { /* no audio */ }
     return false;
   }
 
@@ -228,17 +233,27 @@ const Voice = (() => {
 
   // The first tap or key press anywhere unlocks sound, and Dhoondo says hello.
   // If that same tap makes Dhoondo say something else (like a sale), Dhoondo says that instead.
+  // Phones only count the END of a tap (touchend / click) as permission for sound, so we listen
+  // for those, not the start of the touch. Every tap also wakes the sound up again if the phone paused it
+  // (for example after switching apps), and retries a line the browser refused to say.
+  let retry = null;
+  function wake() {
+    if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+    if (synth && synth.paused) synth.resume();
+    if (unlocked && !muted && !musicTimer) startMusic();
+    if (retry) { const r = retry; retry = null; say(r.text, r.opts); }
+  }
+  ["click", "touchend", "keydown"].forEach(t => addEventListener(t, wake, true));
   function unlock(e) {
     if (unlocked) return;
     unlocked = true;
-    removeEventListener("pointerdown", unlock, true); removeEventListener("keydown", unlock, true);
+    ["click", "touchend", "keydown"].forEach(t => removeEventListener(t, unlock, true));
     audio(); startMusic(); preloadClips();
     if (e && e.target && e.target.closest && e.target.closest("#buddy-mute")) return;
     // Wait for the tap to finish, so the hello knows about a profile just made, and stays quiet if the tap already made Dhoondo talk.
     setTimeout(() => { if (!spoke && typeof Voice.onFirstTouch === "function") Voice.onFirstTouch(); }, 350);
   }
-  addEventListener("pointerdown", unlock, true);
-  addEventListener("keydown", unlock, true);
+  ["click", "touchend", "keydown"].forEach(t => addEventListener(t, unlock, true));
 
   document.addEventListener("click", e => {
     if (!e.target.closest || !e.target.closest("#buddy-mute")) return;
