@@ -8,7 +8,7 @@ const Voice = (() => {
   const KEY = "dhoondo-sound";
   let muted = false;
   try { muted = localStorage.getItem(KEY) === "off"; } catch (e) { /* storage blocked */ }
-  let ctx = null, unlocked = false, talkTimer, bubbleTimer;
+  let ctx = null, unlocked = false, spoke = false, talkTimer, bubbleTimer;
   const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
 
   // Pick a clear English voice. Chrome loads its voice list a moment after the page.
@@ -66,6 +66,7 @@ const Voice = (() => {
 
   // opts.bubble: false when the words are already on screen (e.g. the sale pop-up).
   function say(text, opts = {}) {
+    spoke = true;
     if (opts.bubble !== false) bubble(text);
     if (muted || !unlocked) return;
     if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); return; }
@@ -100,14 +101,15 @@ const Voice = (() => {
   }
 
   // The first tap or key press anywhere unlocks sound, and Dhoondo says hello.
-  // If that same tap makes Dhoondo say something else (like a sale), that wins.
+  // If that same tap makes Dhoondo say something else (like a sale), Dhoondo says that instead.
   function unlock(e) {
     if (unlocked) return;
     unlocked = true;
     removeEventListener("pointerdown", unlock, true); removeEventListener("keydown", unlock, true);
     audio();
     if (e && e.target && e.target.closest && e.target.closest("#buddy-mute")) return;
-    if (typeof Voice.onFirstTouch === "function") Voice.onFirstTouch();
+    // Wait for the tap to finish, so the hello knows about a profile just made, and stays quiet if the tap already made Dhoondo talk.
+    setTimeout(() => { if (!spoke && typeof Voice.onFirstTouch === "function") Voice.onFirstTouch(); }, 350);
   }
   addEventListener("pointerdown", unlock, true);
   addEventListener("keydown", unlock, true);
