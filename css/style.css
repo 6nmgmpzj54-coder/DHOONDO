@@ -53,7 +53,9 @@ button, input, select { font: inherit; color: inherit; }
 #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #ff4d9a, #c2105f 60%, #7d0a3d); color: #fff; cursor: pointer; transition: opacity .5s, transform .5s; }
 #splash.leave { opacity: 0; transform: scale(1.06); pointer-events: none; }
 .sp-inner { display: grid; justify-items: center; gap: 14px; }
-.sp-logo { width: 104px; height: 104px; animation: drop .9s cubic-bezier(.2,1.6,.4,1) both; }
+.sp-logo { width: 150px; height: auto; animation: drop .9s cubic-bezier(.2,1.6,.4,1) both; filter: drop-shadow(0 10px 18px rgba(0,0,0,.25)); }
+#splash .m-shadow { opacity: 0; }
+#splash .sp-logo { width: 170px; padding: 14px; border-radius: 50%; background: radial-gradient(circle at 50% 52%, #fff 0 62%, rgba(255,255,255,.35) 63% 68%, transparent 69%); }
 .sp-logo .bag { fill: #fff; }
 .sp-logo .glass { fill: none; stroke: #e11d74; stroke-width: 6; stroke-linecap: round; transform-origin: 52px 60px; animation: scan 1.2s .6s ease-in-out both; }
 .sp-word { display: flex; font-weight: 800; font-size: 2.6rem; letter-spacing: -.03em; }
@@ -400,5 +402,84 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 v
   .lpic { width: 60px; height: 60px; }
   .lend { grid-column: 2; justify-items: start; grid-auto-flow: column; justify-content: space-between; }
   #toast { bottom: 76px; }
+}
+/* ---------- Dhoondo character ---------- */
+.mascot { display: block; width: 100%; height: auto; overflow: visible; }
+.mascot * { transform-box: view-box; }
+.mascot .m-all { transform-origin: 104px 214px; animation: bob 2.6s ease-in-out infinite; }
+.mascot .m-shadow { transform-origin: 104px 222px; animation: shadow 2.6s ease-in-out infinite; }
+.mascot .m-eyes { transform-origin: 104px 122px; animation: blink 4.2s infinite; }
+.mascot .m-pupils { animation: look 6s ease-in-out infinite; }
+.mascot .m-wave { transform-origin: 46px 112px; animation: wave 1.4s ease-in-out infinite; }
+.mascot .m-glass { transform-origin: 160px 120px; animation: glass 2.2s ease-in-out infinite; }
+.mascot .m-sign { transform-origin: 156px 70px; animation: signIn .6s .25s cubic-bezier(.2,1.6,.4,1) both, signWiggle 1.2s 1s ease-in-out infinite; }
+.mascot.sad .m-mouth { transform-origin: 104px 154px; transform: scaleY(-1) translateY(-4px); }
+.mascot.sad .m-wave { animation: none; transform: rotate(-60deg) translate(-6px, 30px); }
+.mascot.sad .m-glass { animation: search 2.4s ease-in-out infinite; }
+.mascot.sad .m-all { animation-duration: 4s; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes shadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.82); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes look { 0%, 30%, 100% { transform: translate(0, 0); } 40%, 55% { transform: translate(-5px, -2px); } 65%, 80% { transform: translate(3px, 1px); } }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(28deg); } }
+@keyframes glass { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-12deg) translate(-2px, -2px); } }
+@keyframes search { 0%, 100% { transform: rotate(10deg) translate(0, 20px); } 50% { transform: rotate(-25deg) translate(-10px, 30px); } }
+@keyframes signIn { from { transform: scale(0) rotate(-30deg); } }
+@keyframes signWiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+
+.hero-side { display: grid; grid-template-columns: auto auto; gap: 18px; align-items: center; position: relative; z-index: 1; }
+.hero-buddy { position: relative; width: 150px; }
+.hb-btn { background: none; border: 0; padding: 0; cursor: pointer; width: 100%; display: block; }
+.hb-btn:hover .m-all { animation: hop .5s ease-out; }
+.hb-bubble { position: absolute; bottom: 100%; right: 30%; width: 170px; background: #fff; color: #16161d; font-size: .8rem; font-weight: 600; padding: 8px 12px; border-radius: 14px 14px 4px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.2); animation: bubble .5s 1.4s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes bubble { from { transform: scale(0); opacity: 0; } }
+@keyframes hop { 30% { transform: translateY(-26px) rotate(-6deg); } 60% { transform: translateY(0) scaleY(.9); } }
+
+#buddy { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: 22px; z-index: 40; width: 72px; height: 72px; border-radius: 50%; border: 0; background: var(--surface); box-shadow: var(--shadow-lg); padding: 6px 8px 2px; cursor: pointer; animation: peek .8s 3s cubic-bezier(.2,1.5,.4,1) both; }
+#buddy:hover { transform: scale(1.06); }
+#buddy .badge { top: -2px; right: -2px; }
+#buddy .mascot .m-shadow { display: none; }
+@keyframes peek { from { transform: translateY(120px); } }
+body:has(#sale-pop:not([hidden])) #buddy { opacity: 0; pointer-events: none; }
+
+#sale-pop { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 20px; z-index: 80; width: min(400px, calc(100vw - 32px)); display: grid; grid-template-columns: 140px 1fr; align-items: end; pointer-events: none; }
+#sale-pop[hidden] { display: none; }
+#sale-pop > * { pointer-events: auto; }
+.sp-mascot { position: relative; z-index: 2; margin-right: -18px; }
+.show .sp-mascot { animation: jumpIn .7s cubic-bezier(.2,1.5,.4,1) both, hop .55s .8s ease-out 3; }
+.sp-bubble { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px 14px 26px; box-shadow: var(--shadow-lg); display: grid; gap: 6px; justify-items: start; margin-bottom: 40px; }
+.sp-bubble b { font-size: 1.1rem; color: var(--accent); }
+.sp-bubble span { font-size: .88rem; color: var(--ink-2); }
+.show .sp-bubble { animation: bubble .45s .35s cubic-bezier(.2,1.4,.4,1) both; transform-origin: left bottom; }
+.sp-close { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 4px 8px; }
+.bye { animation: leave .35s ease-in both; }
+@keyframes jumpIn { from { transform: translateY(260px) scale(.6); } }
+@keyframes leave { to { transform: translateY(40px); opacity: 0; } }
+.sp-confetti { position: absolute; left: 70px; bottom: 140px; width: 0; height: 0; z-index: 3; }
+.sp-confetti i { position: absolute; width: 9px; height: 14px; background: var(--c); border-radius: 2px; opacity: 0; }
+.show .sp-confetti i { animation: confetti var(--t) .3s cubic-bezier(.2,.7,.4,1) both; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 240px)) rotate(calc(var(--r) * 2)); } }
+
+.plink { font-size: .78rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; width: max-content; }
+.real-links { display: grid; gap: 8px; }
+.rl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-row .btn { white-space: normal; height: auto; min-height: 40px; padding: 8px 14px; text-align: left; }
+.empty.with-buddy { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; flex-wrap: wrap; }
+.empty-buddy { width: 110px; }
+
+@media (max-width: 860px) {
+  .hero-side { grid-template-columns: 110px 1fr; }
+  .hero-buddy { width: 110px; margin-top: 46px; }
+  .hb-bubble { right: auto; left: 60%; width: 150px; border-radius: 14px 14px 14px 4px; }
+}
+@media (max-width: 640px) {
+  #buddy { bottom: calc(76px + env(safe-area-inset-bottom)); width: 60px; height: 60px; }
+  #sale-pop { bottom: calc(74px + env(safe-area-inset-bottom)); grid-template-columns: 110px 1fr; }
+  .hero-side .hero-stats { grid-template-columns: 1fr; }
+  .hero-side { align-items: end; }
+  .hero-buddy { margin-top: 64px; }
+  .hb-bubble { left: 0; right: auto; width: 128px; font-size: .72rem; padding: 6px 10px; bottom: calc(100% - 6px); border-radius: 12px 12px 12px 4px; }
+  .hero-stats div { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; }
+  .hero-stats b { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

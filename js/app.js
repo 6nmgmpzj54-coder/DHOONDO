@@ -16,6 +16,9 @@ const $ = id => document.getElementById(id);
 function saleFor(p) { return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null; }
 function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
 function pic(p) { return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : productArt(p); }
+// Links to the real product: Google Images and Google search limited to the brand's own website.
+const photosLink = p => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
+const shopLink = p => "https://www.google.com/search?q=" + encodeURIComponent(`site:${brandById[p.brand].domain} ${p.name.replace(/\(.*?\)/g, "")}`);
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return `<span class="mono ${size}" style="--h:${hue}">${esc(b.name.replace(/[^A-Za-z]/g, "").slice(0, 2))}</span>`;
@@ -122,6 +125,7 @@ function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
   for (const el of document.querySelectorAll("[data-badge=notif]")) { el.textContent = n; el.hidden = !n; }
   for (const el of document.querySelectorAll("[data-badge=cart]")) { el.textContent = c; el.hidden = !c; }
+  const saleBadge = document.querySelector("[data-badge=sales]"); if (saleBadge) saleBadge.hidden = !unread().some(x => x.kind === "sale");
   const av = $("avatar");
   av.innerHTML = me ? `<span class="av" style="background:${me.color}">${esc(me.name.slice(0, 1).toUpperCase())}</span>` : `<span class="av guest">?</span>`;
 }
@@ -140,6 +144,7 @@ function productCard(p, i = 0) {
     <div class="pbody">
       <a class="pbrand" href="#brand-${b.id}">${esc(b.name)}</a>
       <a class="pname" href="#product-${p.id}">${esc(p.name)}</a>
+      <a class="plink" href="${photosLink(p)}" target="_blank" rel="noopener">See real photos ↗</a>
       <div class="prow"><span class="price">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s>` : ""}</div>
       <button class="btn small block" type="button" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button>
     </div>
@@ -171,7 +176,8 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div>
+      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Salaam! What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondo's sale picks">${mascot()}</button></div>
+      <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
 
     <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
@@ -215,7 +221,7 @@ const views = {
         : shown.length ? `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
-    ${shown.length ? grid(shown) : `<div class="empty"><b>No products match.</b> Try a shorter search, another category or a higher price limit.</div>`}`;
+    ${shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondo couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`;
   },
 
   trending() {
@@ -268,6 +274,9 @@ const views = {
         <div class="buy"><button class="btn primary lg" type="button" data-act="add-pdp" data-pid="${p.id}">Add to cart</button><button class="btn dark lg" type="button" data-act="buy-now" data-pid="${p.id}">Buy now</button>
           <button class="btn icon${wished ? " on" : ""}" type="button" data-act="wish" data-pid="${p.id}" aria-label="Wishlist" aria-pressed="${!!wished}">${ICON.heart}</button></div>
         <ul class="perks"><li>Delivery in 3–5 working days across Pakistan</li><li>Free delivery on orders over Rs 3,000</li><li>Pay by card, JazzCash, Easypaisa or cash on delivery</li><li>7-day exchange through ${esc(b.name)}</li></ul>
+        <div class="real-links"><span class="lbl">See the real product</span>
+          <div class="rl-row"><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 See real photos from ${esc(b.name)} ↗</a><a class="btn" href="${shopLink(p)}" target="_blank" rel="noopener">Find it on ${esc(b.domain)} ↗</a></div>
+          <p class="muted small">The picture above is a drawing. These links open Google limited to ${esc(b.domain)}, so you see the brand's own photos and stock.</p></div>
       </div>
     </section>
     <section class="panel">
@@ -447,7 +456,7 @@ document.addEventListener("click", e => {
     const id = t.dataset.brand; let now;
     Store.update(me => { const i = me.following.indexOf(id); now = i < 0; now ? me.following.push(id) : me.following.splice(i, 1); });
     const s = SALES.find(x => x.brand === id);
-    if (now && s) { toast(`${brandById[id].name} has a sale on: ${s.title}, ${s.percent}% off.`, "#brand-" + id, "Shop sale"); browserNotify(`${brandById[id].name}: ${s.title}`, `${s.percent}% off. Ends in ${s.endsInDays} days.`); }
+    if (now && s) { celebrateSale(s, brandById[id].name); browserNotify(`${brandById[id].name}: ${s.title}`, `${s.percent}% off. Ends in ${s.endsInDays} days.`); }
     else toast(now ? `Following ${brandById[id].name}. We'll tell you when they have a sale.` : `Stopped following ${brandById[id].name}.`);
     render();
   }
@@ -456,6 +465,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
+  else if (a === "buddy") nextSale();
   else if (a === "pay") { ui.checkout.pay = t.value; render(); }
   else if (a === "del") { ui.checkout.delivery = t.value; render(); }
   else if (a === "card-del") { Store.update(me => me.cards.splice(+t.dataset.i, 1)); ui.checkout.pay = ""; render(); }
@@ -559,7 +569,16 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden 
 
 function welcome() {
   const n = unread().find(x => x.kind === "sale");
-  if (n) { setTimeout(() => { toast(`${n.title}. ${n.body}`, n.href, "Shop now"); browserNotify(n.title, n.body); }, 600); }
+  if (n) { setTimeout(() => { celebrateSale(SALES.find(x => x.brand === n.brand), brandById[n.brand].name); browserNotify(n.title, n.body); }, 500); }
+}
+// Tapping Dhoondo shows the next sale: brands you follow first, then the rest.
+let saleIdx = 0;
+function nextSale() {
+  const me = Store.me(), f = me ? me.following : [];
+  const list = [...SALES.filter(x => f.includes(x.brand)), ...SALES.filter(x => !f.includes(x.brand))];
+  let sale = list[saleIdx++ % list.length];
+  if (sale.brand === $("sale-pop").dataset.brand) sale = list[saleIdx++ % list.length];
+  celebrateSale(sale, brandById[sale.brand].name);
 }
 
 /* ================= splash animation ================= */
@@ -571,5 +590,6 @@ function splash(done) {
   s.addEventListener("click", end); setTimeout(end, 2600);
 }
 
+$("buddy-art").innerHTML = mascot();
 render();
 splash(() => { if (!Store.me()) openProfileModal(); else welcome(); });

@@ -8,11 +8,16 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
 
 ## Features
 
-- **Opening animation:** a shopping bag with a magnifying glass drops in, the name rises letter by letter and a loading bar fills. Tap to skip. It's turned off for people who choose reduced motion.
+- **Meet Dhoondo:** the app's character is a shopping bag with eyes, a waving hand and a magnifying glass. Dhoondo bobs, blinks, looks around and waves.
+  - **Opening animation:** Dhoondo drops in and waves, the name rises letter by letter and a loading bar fills. Tap to skip.
+  - **Sale animation:** when a brand you follow has a sale, Dhoondo jumps up holding a SALE sign with the discount, in a burst of confetti, with a "Shop the sale" button.
+  - **Always there:** Dhoondo greets you on the home page and sits in the corner of every page. Tap Dhoondo to see the next sale. A red "!" means a brand you follow has a sale.
+  - **Can't find it:** when a search finds nothing, a sad Dhoondo keeps searching.
+  - Animations are turned off for people who choose reduced motion.
 - **One search across 17 brands:** Khaadi, Sapphire, Gul Ahmed, J., Limelight, Outfitters, Alkaram Studio, Generation, Nishat Linen, Sana Safinaz, Zeen, Bonanza Satrangi, Maria B, Beechtree, Breakout, Stylo, Ego.
 - **Spelling correction:** `neckless` → necklace, `jhumki` → jhumka, `perfum` → perfume, plus Urdu words like `churiyan` → bangles and `kachua` → turtle.
 - **Which brand has it:** every product card shows its brand. Search results list the brands that have a match. Each product page has a "Which brands have this?" panel that compares the same kind of item across brands, cheapest first.
-- **Product pictures:** each product has a drawn picture. You can add a real photo URL as the 6th value of any product (see below).
+- **Product pictures and real-product links:** each product has a drawn picture. Every product card has a **See real photos** link, and each product page has **See real photos from <brand>** and **Find it on <brand website>** buttons. They open Google Images or Google search limited to that brand's own website, so you see what the brand's real product looks like. You can also add a real photo URL as the 6th value of any product (see below) to show it inside the app.
 - **Trending:** trending products, and a trending-brands ranking. Products on sale and products you view rank higher.
 - **Sale notifications:** follow brands to get an alert when they go on sale. Alerts appear in the bell menu and as pop-up messages. You can also turn on phone and desktop notifications when the app runs on its own website, such as GitHub Pages.
 - **User profiles:** each person gets their own profile, with their own cart, wishlist, followed brands, saved cards, address and order history. You can have several profiles on one device and switch between them, or continue as a guest.
@@ -35,6 +40,7 @@ dhoondo/
 ├── js/
 │   ├── data.js     # brands, product catalogue, spelling fixes, sales, sizes
 │   ├── art.js      # draws the product pictures (SVG)
+│   ├── mascot.js   # Dhoondo the character + the sale animation
 │   ├── store.js    # user profiles saved on this device
 │   └── app.js      # search, pages, trending, alerts, cart, checkout
 ├── README.md
