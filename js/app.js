@@ -636,15 +636,26 @@ function splash(done) {
   if (reduceMotion) { s.remove(); done(); return; }
   let finished = false;
   const end = () => { if (finished) return; finished = true; s.classList.add("leave"); setTimeout(() => { s.remove(); done(); }, 500); };
-  s.addEventListener("click", end); setTimeout(end, 2600);
+  // Dhoondo says its name and salam as the app opens. Browsers only allow sound after a tap,
+  // so unless this browser allows sound straight away, the opening screen waits for a tap.
+  if (Voice.muted || Voice.tryAutoplay()) {
+    if (!Voice.muted) greet();
+    s.addEventListener("click", end); setTimeout(end, 2600);
+  } else {
+    s.classList.add("wait");
+    s.querySelector(".sp-skip").textContent = "Tap to start";
+    s.addEventListener("click", () => { greet(); end(); });
+  }
 }
 
 $("buddy-art").innerHTML = mascot();
-// The first time the person taps or types, Dhoondo says hello out loud.
-Voice.onFirstTouch = () => {
+// Dhoondo calls out its own name, then says salam. Also used the first time the person taps or types.
+function greet() {
   const me = Store.me(), name = me && !me.guest ? " " + me.name : "";
-  Voice.sfx("hello");
-  Voice.say(`Salam${name}! What should I dhoondo for you?`);
-};
+  Voice.sfx("jingle");
+  Voice.say("Dhoondo!", { pitch: 2, rate: 0.95 });
+  Voice.say(`Salam${name}! What should I dhoondo for you?`, { queue: true });
+}
+Voice.onFirstTouch = greet;
 render();
 splash(() => { if (!Store.me()) openProfileModal(); else welcome(); });

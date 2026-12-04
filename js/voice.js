@@ -41,6 +41,7 @@ const Voice = (() => {
   const SOUNDS = {
     boing() { tone("sine", 180, 620, 0, 0.12, 0.22); tone("sine", 620, 300, 0.12, 0.22, 0.18); },
     pop() { tone("sine", 500, 1300, 0, 0.08, 0.2); },
+    jingle() { [784, 988, 1175, 1568, 2093].forEach((f, i) => tone("triangle", f, f, i * 0.07, i === 4 ? 0.45 : 0.12, 0.13)); },
     hello() { tone("triangle", 520, 520, 0, 0.1); tone("triangle", 780, 780, 0.11, 0.16); },
     tada() { [523, 659, 784, 1047].forEach((f, i) => tone("triangle", f, f, i * 0.09, i === 3 ? 0.5 : 0.14, 0.16)); },
     found() { [880, 1175, 1568].forEach((f, i) => tone("sine", f, f, i * 0.07, 0.18, 0.12)); },
@@ -71,17 +72,25 @@ const Voice = (() => {
     if (opts.bubble !== false) bubble(text);
     if (muted || !unlocked) return;
     if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); return; }
-    synth.cancel();
+    if (!opts.queue) synth.cancel();
     // Spell "dhoondo" the way it sounds, so the voice says it right.
     const u = new SpeechSynthesisUtterance(text.replace(/\bdhoondo\b/gi, "dhoon-doe"));
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-GB";
-    u.pitch = 2; u.rate = 1.15; u.volume = 1;
+    u.pitch = opts.pitch || 2; u.rate = opts.rate || 1.15; u.volume = 1;
     u.onstart = () => talking(true);
     u.onend = u.onerror = () => talking(false);
     // Some browsers never fire onend: stop the mouth after a safe guess.
     talking(true, 1500 + text.length * 90);
     synth.speak(u);
+  }
+
+  // Some browsers let a site play sound straight away (for example a site you visit often).
+  // Returns true if this one does, so Dhoondo can talk as soon as the app opens.
+  function tryAutoplay() {
+    if (unlocked) return true;
+    try { const c = audio(); if (c && c.state === "running") { unlocked = true; return true; } } catch (e) { /* no audio */ }
+    return false;
   }
 
   function stop() { if (synth) synth.cancel(); talking(false); }
@@ -124,5 +133,5 @@ const Voice = (() => {
   });
   document.addEventListener("DOMContentLoaded", paintButton);
 
-  return { sfx, say, stop, get muted() { return muted; }, onFirstTouch: null };
+  return { sfx, say, stop, tryAutoplay, get muted() { return muted; }, onFirstTouch: null };
 })();
