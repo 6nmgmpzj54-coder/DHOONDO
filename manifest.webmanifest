@@ -1,7 +1,9 @@
 {
   "name": "Dhoondo",
   "short_name": "Dhoondo",
-  "description": "Search, compare and buy products from Pakistani brands in one app.",
+  "description": "Search, compare and shop 17 Pakistani brands in one app. Demo store with example products and prices.",
+  "lang": "en",
+  "categories": ["shopping", "lifestyle"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

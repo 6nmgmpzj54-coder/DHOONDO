@@ -53,9 +53,11 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
 
 ```
 dhoondo/
-├── index.html      # page shell: splash, top bar, bottom bar
+├── index.html      # page shell: splash, top bar, bottom bar, About text, search and share tags
 ├── manifest.webmanifest  # app name, colours and icons for installing
 ├── sw.js           # lets the app install and open offline
+├── sitemap.xml     # the page address for Google Search Console and Bing
+├── images/share/   # the picture shown when the link is shared
 ├── css/
 │   └── style.css   # theme (light + dark), layout, animations
 ├── js/
@@ -65,6 +67,7 @@ dhoondo/
 │   ├── mascot.js   # Dhoondu the character + the sale animation
 │   ├── voice.js    # Dhoondu's voice, sound effects, music and mute button
 │   ├── store.js    # user profiles saved on this device
+│   ├── meta.js     # Meta Pixel for Facebook and Instagram ads (off until you add your Pixel ID)
 │   └── app.js      # search, pages, trending, alerts, cart, checkout
 ├── product-links.md  # every product and its link on the brand's website
 ├── README.md
@@ -111,6 +114,24 @@ python3 -m http.server 8000
 ## Publish with GitHub Pages
 
 This repository is published from the `main` branch (**Settings → Pages → Deploy from a branch → `main` / root**). Any change committed to `main` goes live within a minute or two.
+
+## Marketing: Google, AI search and Meta
+
+What's set up:
+
+- **Google and other search engines:** a clear page title and description, a canonical address, `sitemap.xml`, and structured data in `index.html` (`application/ld+json`) that describes Dhoondo as a free shopping web app, with its questions and answers.
+- **AI search (ChatGPT, Perplexity, Claude and others):** most AI crawlers don't run JavaScript, so a page that JavaScript builds looks almost empty to them. The **About Dhoondo** section is plain text in `index.html`, so they can read what Dhoondo is, which brands it covers and that it's a demo. The app shows the same section at the bottom of the home page and at `#about`. If you change a question there, change it in the FAQPage data in `<head>` too.
+- **Link previews:** Open Graph and X tags plus `images/share/dhoondo-share.jpg` (1200 × 630, about 110 KB; WhatsApp skips heavy images, so keep it under 300 KB) give a picture, title and description when the link is shared on WhatsApp, Facebook, Instagram, LinkedIn or X. Apps cache previews: after changing them, open Meta's Sharing Debugger (developers.facebook.com/tools/debug) and click **Scrape Again**.
+- **Meta Pixel:** `js/meta.js`, off until you paste your Pixel ID. It sends PageView, Search, ViewContent, AddToWishlist, AddToCart, InitiateCheckout, CompleteRegistration and FollowBrand, with product numbers, example prices and quantities only. While checkout is a demo, orders are sent as **DemoOrder** instead of Purchase, so Meta doesn't learn from fake sales.
+- **Ad and share links that open a search:** add `?q=`, for example `https://6nmgmpzj54-coder.github.io/DHOONDO/?q=jhumka`. Tracking tags work too: `?q=jhumka&utm_source=facebook&utm_campaign=eid`.
+
+To finish the setup:
+
+1. **Google Search Console** (search.google.com/search-console): add a URL-prefix property for `https://6nmgmpzj54-coder.github.io/DHOONDO/`, verify it with the HTML tag (paste it in `<head>` under the ownership-codes note), then submit `sitemap.xml`.
+2. **Bing Webmaster Tools** (bing.com/webmasters): import the site from Search Console and submit the sitemap. Bing also powers Microsoft Copilot's answers.
+3. **Meta Pixel:** create one in Meta Events Manager, paste its ID in `js/meta.js`, publish, and check the events under **Test events**. Keep **Automatic advanced matching** off so the privacy answer on the About page stays true.
+
+Limits of a GitHub Pages project site (`…github.io/DHOONDO/`): `robots.txt` and Meta's domain verification tag only work on a domain's home page, and that's `6nmgmpzj54-coder.github.io/`, not this project. Without a `robots.txt`, every crawler is allowed, which is what Dhoondo wants. A custom domain, for example `dhoondo.pk`, fixes both and is easier to remember.
 
 ## License
 

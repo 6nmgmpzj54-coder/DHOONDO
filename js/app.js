@@ -12,6 +12,9 @@ const fmt = n => "Rs " + Math.round(n).toLocaleString("en-PK");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = id => document.getElementById(id);
+// "About Dhoondo" and its questions are written in index.html, so search engines and AI tools that don't run
+// JavaScript can read them. The app takes that section out here and shows it at the bottom of #home and on #about.
+const aboutEl = $("about"); if (aboutEl) aboutEl.remove();
 
 function saleFor(p) { return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null; }
 function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
@@ -147,6 +150,7 @@ function addToCart(pid, size, qty = 1) {
   const p = items[pid];
   if (SIZES[p.category] && !size) { location.hash = "#product-" + pid; toast("Pick a size first."); return; }
   Store.update(me => { const ex = me.cart.find(c => c.pid === pid && c.size === (size || "")); ex ? ex.qty += qty : me.cart.push({ pid, size: size || "", qty }); });
+  Meta.track("AddToCart", pixelItem(p, qty));
   flyToCart(); Voice.sfx("cart"); setTimeout(() => Voice.say("Added to your cart!", { clip: "cart", bubble: false }), 450); toast(`Added to cart: ${p.name}${size ? " (" + size + ")" : ""}`, "#cart", "View cart"); bumpBadges();
 }
 // The product picture shrinks and flies in an arc into the cart icon.
@@ -172,6 +176,12 @@ function cartTotals(cart) {
   const orig = cart.reduce((s, c) => s + items[c.pid].price * c.qty, 0);
   return { sub, saved: orig - sub };
 }
+
+/* ================= Meta Pixel event data (see js/meta.js) ================= */
+// Product numbers, example prices in PKR and quantities only. Never names, phone numbers, addresses or card details.
+const pixelItem = (p, qty = 1) => ({ content_ids: [String(p.id)], contents: [{ id: String(p.id), quantity: qty }], content_type: "product", content_name: p.name, content_category: p.category, value: priceOf(p) * qty, currency: "PKR" });
+const pixelCart = (cart, ship = 0) => ({ content_ids: cart.map(c => String(c.pid)), contents: cart.map(c => ({ id: String(c.pid), quantity: c.qty })), content_type: "product", num_items: cart.reduce((s, c) => s + c.qty, 0), value: cartTotals(cart).sub + ship, currency: "PKR" });
+function trackSearch(q, r) { Meta.track("Search", { search_string: q, content_type: "product", content_ids: r.exact.slice(0, 10).map(p => String(p.id)) }); }
 
 /* ================= UI shell ================= */
 const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null };
@@ -491,6 +501,7 @@ const views = {
   },
 
   notfound() { return `<div class="empty"><b>Page not found.</b> <a href="#home">Go home</a></div>`; },
+  about() { return ""; }, // the "About Dhoondo" section from index.html is added by render()
 };
 views.orders = views.profile;
 
@@ -547,7 +558,13 @@ let lastRoute = "";
 function render() {
   const r = route(), key = r.name + ":" + r.arg;
   if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } if (r.name === "look" && lookById[r.arg]) Voice.say(`Ooh, ${lookById[r.arg].title}! I love this look.`); }
+  if (key !== lastRoute) {
+    const me = Store.me();
+    if (r.name === "product" && items[+r.arg]) Meta.track("ViewContent", pixelItem(items[+r.arg]));
+    if (r.name === "checkout" && me && me.cart.length) Meta.track("InitiateCheckout", pixelCart(me.cart));
+  }
   $("view").innerHTML = views[r.name](r.arg);
+  if ((r.name === "home" || r.name === "about") && aboutEl) $("view").appendChild(aboutEl);
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.name || (r.name === "orders" && a.dataset.nav === "profile")));
   bumpBadges();
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
@@ -580,6 +597,7 @@ function doSearch(q) { ui.q = q; if (location.hash !== "#search") location.hash 
 function talkSearch() {
   const q = ui.q.trim(); if (!q) return;
   const r = search(q, ui), n = r.exact.length, k = new Set(r.exact.map(p => p.brand)).size, label = r.label || q;
+  trackSearch(q, r);
   const fix = r.corrected ? `Did you mean ${r.corrected}? ` : "";
   if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`, { clip: "found" }); }
   else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`, { clip: "related" }); }
@@ -590,7 +608,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   ui.lastClick = t;
   const a = t.dataset.act, pid = t.dataset.pid !== undefined ? +t.dataset.pid : null;
-  if (a === "wish") { if (!ensureProfile()) return; Voice.sfx("pop"); Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
+  if (a === "wish") { if (!ensureProfile()) return; Voice.sfx("pop"); Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); if (Store.me().wishlist.includes(pid)) Meta.track("AddToWishlist", pixelItem(items[pid])); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
   else if (a === "add") addToCart(pid);
   else if (a === "add-pdp" || a === "buy-now") {
     if (SIZES[items[pid].category] && !ui.size) { toast("Pick a size first."); document.querySelector(".sizes")?.classList.add("shake"); setTimeout(() => document.querySelector(".sizes")?.classList.remove("shake"), 500); return; }
@@ -604,6 +622,7 @@ document.addEventListener("click", e => {
     if (!ensureProfile()) return;
     const id = t.dataset.brand; let now;
     Store.update(me => { const i = me.following.indexOf(id); now = i < 0; now ? me.following.push(id) : me.following.splice(i, 1); });
+    if (now) Meta.custom("FollowBrand", { brand: brandById[id].name });
     const s = SALES.find(x => x.brand === id);
     if (now && s) { celebrateSale(s, brandById[id].name); browserNotify(`${brandById[id].name}: ${s.title}`, `${s.percent}% off. Ends in ${s.endsInDays} days.`); }
     else toast(now ? `Following ${brandById[id].name}. We'll tell you when they have a sale.` : `Stopped following ${brandById[id].name}.`);
@@ -627,6 +646,7 @@ document.addEventListener("click", e => {
     if (!ensureProfile()) return;
     const l = lookById[t.dataset.look], easy = l.products.filter(p => !SIZES[p.category]);
     Store.update(me => easy.forEach(p => { const ex = me.cart.find(c => c.pid === p.id && !c.size); ex ? ex.qty++ : me.cart.push({ pid: p.id, size: "", qty: 1 }); }));
+    if (easy.length) Meta.track("AddToCart", pixelCart(easy.map(p => ({ pid: p.id, qty: 1 }))));
     Voice.sfx("cart"); Voice.say("Added the look to your cart!", { bubble: false });
     toast(`Added ${easy.length} pieces to your cart.`, "#cart", "View cart"); bumpBadges(); render();
   }
@@ -657,7 +677,7 @@ document.addEventListener("submit", e => {
     const name = $("o-name").value.trim(), err = $("o-err");
     if (!name) { err.textContent = "Enter your name, or continue as a guest."; $("o-name").focus(); return; }
     const following = [...document.querySelectorAll("#o-brands input:checked")].map(i => i.value);
-    Store.create({ name, city: $("o-city").value.trim(), following }); closeProfileModal(); render(); welcome();
+    Store.create({ name, city: $("o-city").value.trim(), following }); Meta.track("CompleteRegistration", { content_name: "Dhoondo profile", status: true }); closeProfileModal(); render(); welcome();
   }
 });
 let searchTimer;
@@ -711,12 +731,13 @@ function placeOrder() {
   const btn = $("place"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Processing…`;
   setTimeout(() => {
     const { sub } = cartTotals(me.cart), ship = ui.checkout.delivery === "express" ? 450 : sub >= 3000 ? 0 : 250;
-    const id = "DH-" + Math.floor(10000 + Math.random() * 89999);
+    const id = "DH-" + Math.floor(10000 + Math.random() * 89999), bought = me.cart.map(c => ({ pid: c.pid, qty: c.qty }));
     Store.update(p => {
       p.orders.push({ id, date: Date.now(), items: p.cart.map(c => ({ pid: c.pid, size: c.size, qty: c.qty, price: priceOf(items[c.pid]) })), ship, total: sub + ship, payment, address: `${v("c-address")}, ${v("c-city")}` });
       p.cart = []; if (!p.phone) p.phone = v("c-phone"); if (!p.city) p.city = v("c-city"); if (!p.address) p.address = v("c-address");
       if (saveCard && !p.cards.some(c => c.last4 === newCard.last4 && c.exp === newCard.exp)) p.cards.push(newCard);
     });
+    Meta.order(pixelCart(bought, ship)); // "DemoOrder" while checkout is a demo, see js/meta.js
     ui.checkout.pay = ""; location.hash = "#order-" + id;
     browserNotify("Order placed", `${id} · ${fmt(sub + ship)}`);
   }, reduceMotion ? 200 : 1400);
@@ -799,5 +820,8 @@ function greet(onDone) {
   Voice.say(line, { clip: "salam", queue: true, bubble: !sp, onend: onDone });
 }
 Voice.onFirstTouch = greet;
+// Links such as …/DHOONDO/?q=lawn+suit open the search results straight away: handy for ads and shared links.
+const linkQ = (new URLSearchParams(location.search).get("q") || "").trim().slice(0, 80);
+if (linkQ && !location.hash) { ui.q = linkQ; history.replaceState(null, "", "#search"); trackSearch(linkQ, search(linkQ, ui)); }
 render();
 splash(() => { if (!Store.me()) openProfileModal(); else welcome(); });
