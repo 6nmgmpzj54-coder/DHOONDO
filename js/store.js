@@ -5,7 +5,7 @@
 
 const Store = (() => {
   const KEY = "dhoondo-v2";
-  const COLORS = ["#e11d74", "#2563eb", "#059669", "#7c3aed", "#ea580c", "#0891b2"];
+  const COLORS = ["#2e8b57", "#2563eb", "#059669", "#7c3aed", "#ea580c", "#0891b2"];
   let db = { profiles: {}, current: null };
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.profiles) db = s; } catch (e) { /* storage blocked: keep in memory */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* ignore */ } };
