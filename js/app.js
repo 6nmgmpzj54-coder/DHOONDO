@@ -88,14 +88,28 @@ function placeSuggest() {
 }
 function showSuggest(input) {
   let box = document.querySelector(".suggest");
-  const q = input.value.trim(), list = brandMatches(q).slice(0, 24);
+  const q = input.value.trim(), products = input.id === "home-q", list = products ? productNameMatches(q).slice(0, 40) : brandMatches(q).slice(0, 24);
   if (!q || !list.length) { hideSuggest(); return; }
   if (!box) { box = document.createElement("div"); box.className = "suggest"; box.setAttribute("role", "listbox"); document.body.appendChild(box); }
   suggestFor = input;
-  box.innerHTML = `<button type="button" class="sg-all" data-sg="all">${ICON.search} Search products for “${esc(q)}”</button><p class="sg-h">Brands ${q.length === 1 ? `starting with “${esc(q.toUpperCase())}”` : `matching “${esc(q)}”`}</p>${brandGroups(list)}`;
+  box.innerHTML = `<button type="button" class="sg-all" data-sg="all">${ICON.search} Search products for “${esc(q)}”</button><p class="sg-h">${products ? "Products" : "Brands"} ${q.length === 1 ? `starting with “${esc(q.toUpperCase())}”` : `matching “${esc(q)}”`}</p>${products ? productGroups(list) : brandGroups(list)}`;
   placeSuggest();
 }
 addEventListener("scroll", placeSuggest, { passive: true }); addEventListener("hashchange", () => hideSuggest()); addEventListener("resize", placeSuggest);
+// Product names matching what was typed: names with a word starting with it first, then names containing it.
+function productNameMatches(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const names = new Map(); items.forEach(p => { if (!names.has(p.name)) names.set(p.name, p.category); });
+  const all = [...names].map(([name, category]) => ({ name, category, n: items.filter(p => p.name === name).length }));
+  const words = n => n.toLowerCase().split(/[^a-z0-9']+/);
+  const starts = all.filter(x => words(x.name).some(w => w.startsWith(q)) || x.name.toLowerCase().startsWith(q));
+  const has = q.length > 1 ? all.filter(x => !starts.includes(x) && x.name.toLowerCase().includes(q)) : [];
+  return [...starts, ...has];
+}
+function productGroups(list) {
+  const groups = {}; list.forEach(x => (groups[x.category] = groups[x.category] || []).push(x));
+  return CATEGORIES.filter(c => groups[c]).map(c => `<div class="bgroup"><h3>${esc(c)}</h3><div class="has-brands">${groups[c].map(x => `<button type="button" class="bchip pchip" data-sg-q="${esc(x.name)}">${esc(x.name)}${x.n > 1 ? `<span class="muted"> · ${x.n} brands</span>` : ""}</button>`).join("")}</div></div>`).join("");
+}
 function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); suggestFor = null; }
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
@@ -680,6 +694,8 @@ function talkSearch() {
 }
 
 document.addEventListener("click", e => {
+  const sgq = e.target.closest("[data-sg-q]");
+  if (sgq) { const q = sgq.dataset.sgQ; if (suggestFor) suggestFor.value = q; hideSuggest(); doSearch(q); return; }
   if (e.target.closest("[data-sg=all]") && suggestFor) { const f = suggestFor.closest("form"); hideSuggest(); f.requestSubmit(); return; }
   if (!e.target.closest(".suggest, #top-q, #home-q") || e.target.closest(".suggest a")) setTimeout(hideSuggest, 0);
   const t = e.target.closest("[data-act]"); if (!t) return;

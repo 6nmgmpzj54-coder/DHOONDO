@@ -721,3 +721,5 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .letters button:hover { border-color: var(--accent); }
 .letters button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .sub-h { font-size: 1.05rem; margin: 14px 0 10px; }
+.pchip { padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--text); cursor: pointer; }
+.pchip .muted { font-weight: 500; }
