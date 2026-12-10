@@ -37,7 +37,7 @@ function addMyPhoto(pid, file) {
 }
 function pic(p) {
   if (myPhotos[p.id]) return `<img src="${myPhotos[p.id]}" alt="${esc(p.name)}" loading="lazy">`;
-  return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : fragrancePhoto(p) || productArt(p);
+  return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : studioPhoto(p) || productArt(p);
 }
 // If a photo link doesn't load (wrong address, or the site blocks it), show the drawing instead.
 document.addEventListener("error", e => { const im = e.target; if (im.tagName === "IMG" && im.dataset.pid) im.outerHTML = productArt(items[+im.dataset.pid]); }, true);
@@ -174,7 +174,7 @@ function cartTotals(cart) {
 }
 
 /* ================= UI shell ================= */
-const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: true };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -191,17 +191,17 @@ function toast(msg, href, label) {
   t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
 }
 
-// Product previews show a cartoon model wearing the item, unless the person added their own photo.
+// Product cards show the item, and on hover a model wearing it (unless the person added their own photo).
 const modelCache = {};
 function modelPreview(p) {
   if (myPhotos[p.id] || p.img) return "";
-  return modelCache[p.id] ?? (modelCache[p.id] = modelArt(p));
+  return modelCache[p.id] ?? (modelCache[p.id] = altModel(p));
 }
 
 function productCard(p, i = 0) {
   const me = Store.me(), s = saleFor(p), b = brandById[p.brand], wished = me && me.wishlist.includes(p.id);
   return `<article class="pcard" style="--d:${Math.min(i, 12) * 45}ms">
-    <a class="pimg${modelPreview(p) ? " has-model" : ""}" href="#product-${p.id}" aria-label="${esc(p.name)} by ${esc(b.name)}">${modelPreview(p) ? `<span class="card-model">${modelPreview(p)}</span><span class="card-item">${pic(p)}</span>` : pic(p)}${s ? `<span class="off">-${s.percent}%</span>` : ""}</a>
+    <a class="pimg${modelPreview(p) ? " has-model" : ""}" href="#product-${p.id}" aria-label="${esc(p.name)} by ${esc(b.name)}">${pic(p)}${modelPreview(p) ? `<span class="card-alt">${modelPreview(p)}</span>` : ""}${s ? `<span class="off">-${s.percent}%</span>` : ""}</a>
     <button class="heart${wished ? " on" : ""}" type="button" data-act="wish" data-pid="${p.id}" aria-label="${wished ? "Remove from" : "Add to"} wishlist" aria-pressed="${!!wished}">${ICON.heart}</button>
     <div class="pbody">
       <a class="pbrand" href="#brand-${b.id}">${esc(b.name)}</a>
@@ -325,10 +325,10 @@ const views = {
     const type = artType(p.name, p.category);
     const others = items.filter(x => x.brand !== p.brand && artType(x.name, x.category) === type).sort((a, c) => priceOf(a) - priceOf(c));
     const more = items.filter(x => x.brand === p.brand && x.id !== p.id).slice(0, 4);
-    const model = modelArt(p);
+    const model = myPhotos[p.id] || p.img ? "" : altModel(p), aiPic = !myPhotos[p.id] && !p.img && /images\/(products|fragrance|models)\//.test(pic(p));
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#brand-${b.id}">${esc(b.name)}</a> / <span>${esc(p.name)}</span></nav>
     <section class="pdp">
-      <div class="pdp-media"><div class="pdp-pic${model && ui.onModel ? " show-model" : ""}">${pic(p)}${model ? `<span class="model-pic">${model}<span class="ai-tag">Example model photo (AI)</span></span>` : ""}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+      <div class="pdp-media"><div class="pdp-pic${model && ui.onModel ? " show-model" : ""}">${pic(p)}${aiPic ? `<span class="ai-tag">Example photo (AI)</span>` : ""}${model ? `<span class="model-pic">${model}<span class="ai-tag">Example model photo (AI)</span></span>` : ""}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
         ${model ? `<div class="pv-tabs" role="tablist" aria-label="Picture"><button type="button" role="tab" data-act="pv" data-v="item" aria-selected="${!ui.onModel}" class="${ui.onModel ? "" : "on"}"><span class="pv-thumb">${pic(p)}</span>Product</button><button type="button" role="tab" data-act="pv" data-v="model" aria-selected="${!!ui.onModel}" class="${ui.onModel ? "on" : ""}"><span class="pv-thumb">${model}</span>On model</button></div>` : ""}
         <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
           ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>

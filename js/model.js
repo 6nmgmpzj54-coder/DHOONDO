@@ -66,7 +66,6 @@ function lookModelArt(look) {
   return main ? modelImg(modelPhotoKey(main)) : "";
 }
 
-// Realistic example bottle photos for fragrances (AI-generated, in images/fragrance/).
 function fragranceKey(p) {
   if (p.category !== "Fragrance") return "";
   const n = (p.name + " " + (p.tags || "")).toLowerCase(), men = /\bmen\b/.test(p.name.toLowerCase()) || (/\bmen\b/.test(n) && !/\bwomen\b/.test(n));
@@ -78,4 +77,43 @@ function fragranceKey(p) {
   if (/amber|vanilla|sandalwood|jasmine|musk/.test(n)) return "f-amber";
   return "f-rose";
 }
-const fragrancePhoto = p => { const k = fragranceKey(p); return k ? `<img class="prod-photo" src="images/fragrance/${k}.webp" alt="${p.name.replace(/"/g, "")} (example photo)" loading="lazy" width="560" height="700">` : ""; };
+
+// Studio product photos for accessories and home items (AI-generated, in images/products/).
+function productPhotoKey(p) {
+  const t = artType(p.name, p.category), n = p.name.toLowerCase();
+  switch (t) {
+    case "necklace":
+      if (/pearl/.test(n)) return "j-pearl-choker";
+      if (/choker|kundan|collar|statement/.test(n)) return "j-choker";
+      if (/enamel/.test(n)) return "j-turtle-enamel";
+      if (/turtle/.test(n)) return "j-turtle-gold";
+      if (/layered|chain/.test(n)) return "j-layered";
+      if (/butterfly/.test(n)) return "j-butterfly";
+      if (/heart|locket/.test(n)) return "j-locket";
+      return "j-necklace";
+    case "earrings": return /jhumka/.test(n) ? "j-jhumka" : /turtle/.test(n) ? "j-turtle-studs" : /hoop/.test(n) ? "j-hoops" : "j-drops";
+    case "bangles": return "j-bangles";
+    case "rings": return "j-rings";
+    case "tikka": return "j-tikka";
+    case "anklet": return "j-anklet";
+    case "watch": return "a-watch";
+    case "clips": return "a-clips";
+    case "bag": return /clutch|potli/.test(n) ? "b-clutch" : /crossbody|shoulder|mini/.test(n) ? "b-crossbody" : "b-tote";
+    case "sandal": return /heel/.test(n) ? "s-heels" : /chappal|peshawari|kolhapuri/.test(n) ? "s-chappal" : "s-khussa";
+    case "sneaker": return "s-sneakers";
+    case "jacket": return p.category === "Kids" ? "k-denim" : "";
+    case "textile": return /towel/.test(n) ? "h-towels" : /cushion/.test(n) ? "h-cushions" : /duvet|quilt|comforter/.test(n) ? "h-duvet" : "h-bedsheet";
+  }
+  return "";
+}
+
+// The main photo for a product: a fragrance bottle, a studio packshot, or (for clothes) the model photo.
+function studioPhoto(p) {
+  const f = fragranceKey(p);
+  if (f) return `<img class="prod-photo" src="images/fragrance/${f}.webp" alt="${p.name.replace(/"/g, "")} (example photo)" loading="lazy" width="640" height="800">`;
+  const k = productPhotoKey(p);
+  if (k) return `<img class="prod-photo" src="images/products/${k}.webp" alt="${p.name.replace(/"/g, "")} (example photo)" loading="lazy" width="640" height="800">`;
+  return modelArt(p);
+}
+// A second "worn" photo, shown on hover and as "On model", when it differs from the main photo.
+const altModel = p => (fragranceKey(p) || productPhotoKey(p)) ? modelArt(p) : "";
