@@ -1,7 +1,7 @@
 // Lets Dhoondo be installed as an app and open without internet.
 // Pages are fetched fresh when online (so updates show straight away) and saved for offline use.
-const CACHE = "dhoondo-v17";
-const CORE = ["./", "index.html", "manifest.webmanifest", "images/icons/icon-192.png"];
+const CACHE = "dhoondo-v18";
+const CORE = ["./", "index.html", "manifest.webmanifest", "images/icons/icon-192-blue.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
