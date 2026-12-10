@@ -665,3 +665,12 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 @media (max-width: 560px) { .look-media { grid-template-columns: 1fr; } .look-model { max-width: 340px; margin: 0 auto; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .model .m-body, .model .m-eyes { animation: none; } }
+
+/* Product cards preview the item on a cartoon model, with the item itself in a small round inset */
+.pimg.has-model .card-model { display: block; width: 100%; height: 100%; transition: opacity .35s; }
+.pimg.has-model .card-model svg { width: 100%; height: 100%; display: block; }
+.pimg.has-model .card-item { position: absolute; right: 8px; bottom: 8px; width: 34%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-shadow: 0 6px 16px -6px rgba(0,0,0,.35); transition: all .35s ease; z-index: 2; }
+.pimg.has-model .card-item svg, .pimg.has-model .card-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (hover: hover) {
+  .pcard:hover .pimg.has-model .card-item { right: 0; bottom: 0; width: 100%; border-radius: 0; border-width: 0; }
+}

@@ -174,7 +174,7 @@ function cartTotals(cart) {
 }
 
 /* ================= UI shell ================= */
-const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: true };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -191,10 +191,17 @@ function toast(msg, href, label) {
   t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
 }
 
+// Product previews show a cartoon model wearing the item, unless the person added their own photo.
+const modelCache = {};
+function modelPreview(p) {
+  if (myPhotos[p.id] || p.img) return "";
+  return modelCache[p.id] ?? (modelCache[p.id] = modelArt(p));
+}
+
 function productCard(p, i = 0) {
   const me = Store.me(), s = saleFor(p), b = brandById[p.brand], wished = me && me.wishlist.includes(p.id);
   return `<article class="pcard" style="--d:${Math.min(i, 12) * 45}ms">
-    <a class="pimg" href="#product-${p.id}" aria-label="${esc(p.name)} by ${esc(b.name)}">${pic(p)}${s ? `<span class="off">-${s.percent}%</span>` : ""}</a>
+    <a class="pimg${modelPreview(p) ? " has-model" : ""}" href="#product-${p.id}" aria-label="${esc(p.name)} by ${esc(b.name)}">${modelPreview(p) ? `<span class="card-model">${modelPreview(p)}</span><span class="card-item">${pic(p)}</span>` : pic(p)}${s ? `<span class="off">-${s.percent}%</span>` : ""}</a>
     <button class="heart${wished ? " on" : ""}" type="button" data-act="wish" data-pid="${p.id}" aria-label="${wished ? "Remove from" : "Add to"} wishlist" aria-pressed="${!!wished}">${ICON.heart}</button>
     <div class="pbody">
       <a class="pbrand" href="#brand-${b.id}">${esc(b.name)}</a>
