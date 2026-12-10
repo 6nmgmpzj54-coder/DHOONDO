@@ -328,7 +328,7 @@ const views = {
     const model = modelArt(p);
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#brand-${b.id}">${esc(b.name)}</a> / <span>${esc(p.name)}</span></nav>
     <section class="pdp">
-      <div class="pdp-media"><div class="pdp-pic${model && ui.onModel ? " show-model" : ""}">${pic(p)}${model ? `<span class="model-pic">${model}</span>` : ""}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+      <div class="pdp-media"><div class="pdp-pic${model && ui.onModel ? " show-model" : ""}">${pic(p)}${model ? `<span class="model-pic">${model}<span class="ai-tag">Example model photo (AI)</span></span>` : ""}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
         ${model ? `<div class="pv-tabs" role="tablist" aria-label="Picture"><button type="button" role="tab" data-act="pv" data-v="item" aria-selected="${!ui.onModel}" class="${ui.onModel ? "" : "on"}"><span class="pv-thumb">${pic(p)}</span>Product</button><button type="button" role="tab" data-act="pv" data-v="model" aria-selected="${!!ui.onModel}" class="${ui.onModel ? "on" : ""}"><span class="pv-thumb">${model}</span>On model</button></div>` : ""}
         <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
           ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>
@@ -344,7 +344,7 @@ const views = {
         <ul class="perks"><li>Delivery in 3–5 working days across Pakistan</li><li>Free delivery on orders over Rs 3,000</li><li>Pay by card, JazzCash, Easypaisa or cash on delivery</li><li>7-day exchange through ${esc(b.name)}</li></ul>
         <div class="real-links"><span class="lbl">See the real product</span>
           <div class="rl-row"><a class="btn dark" href="${shopLink(p)}" target="_blank" rel="noopener">${p.url ? "Open this product" : "View it"} on ${esc(b.domain)} ↗</a><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 Real photos ↗</a></div>
-          <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} ${myPhotos[p.id] ? "The picture above is your own photo." : p.img ? "" : "The picture above is a drawing."}</p></div>
+          <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} ${myPhotos[p.id] ? "The picture above is your own photo." : p.img ? "" : "The pictures here are drawings and example AI model photos, not the exact product."}</p></div>
       </div>
     </section>
     ${styleWith(p)}
@@ -379,7 +379,7 @@ const views = {
     const more = looks.filter(x => x.id !== l.id && x.occasion === l.occasion).concat(looks.filter(x => x.id !== l.id && x.occasion !== l.occasion)).slice(0, 4);
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#style">Style ideas</a> / <span>${esc(l.title)}</span></nav>
     <section class="look-hero">
-      <div class="look-media">${lookModelArt(l) ? `<div class="look-model">${lookModelArt(l)}<span class="model-tag">Dressed in this look</span></div>` : ""}<div class="look-pic lay-b big">${l.products.slice(0, 4).map(p => `<a href="#product-${p.id}">${pic(p)}</a>`).join("")}</div></div>
+      <div class="look-media">${lookModelArt(l) ? `<div class="look-model">${lookModelArt(l)}<span class="model-tag">Example model photo (AI)</span></div>` : ""}<div class="look-pic lay-b big">${l.products.slice(0, 4).map(p => `<a href="#product-${p.id}">${pic(p)}</a>`).join("")}</div></div>
       <div class="look-info"><span class="look-tag">${esc(l.occasion)}</span><h1>${esc(l.title)}</h1>
         <div class="dots big">${l.colors.map(c => `<i style="background:${c}"></i>`).join("")}<span class="muted">Mood colours</span></div>
         <p class="tip"><b>Styling tip:</b> ${esc(l.tip)}</p>

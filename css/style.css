@@ -674,3 +674,14 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 @media (hover: hover) {
   .pcard:hover .pimg.has-model .card-item { right: 0; bottom: 0; width: 100%; border-radius: 0; border-width: 0; }
 }
+
+/* Realistic model photos */
+.pdp-pic { aspect-ratio: 4 / 5; }
+.model-photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; background: #e9e7e3; }
+.pimg.has-model .card-model .model-photo { transition: transform .5s ease; }
+.pcard:hover .pimg.has-model .card-model .model-photo { transform: scale(1.04); }
+.pdp-pic .model-pic .model-photo { animation: none; }
+.ai-tag { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.9); color: #555; border-radius: 99px; padding: 4px 10px; font-size: .72rem; font-weight: 600; backdrop-filter: blur(4px); }
+.look-media { align-items: start; }
+.look-model { aspect-ratio: 4 / 5; }
+.look-model .model-photo { height: 100%; }
