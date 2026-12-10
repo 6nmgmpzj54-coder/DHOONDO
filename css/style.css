@@ -685,3 +685,5 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .look-media { align-items: start; }
 .look-model { aspect-ratio: 4 / 5; }
 .look-model .model-photo { height: 100%; }
+.prod-photo { width: 100%; height: 100%; object-fit: cover; display: block; background: #eee8e0; }
+.pdp-pic .prod-photo { animation: none; }

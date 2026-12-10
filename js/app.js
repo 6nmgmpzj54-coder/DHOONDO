@@ -37,7 +37,7 @@ function addMyPhoto(pid, file) {
 }
 function pic(p) {
   if (myPhotos[p.id]) return `<img src="${myPhotos[p.id]}" alt="${esc(p.name)}" loading="lazy">`;
-  return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : productArt(p);
+  return p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-pid="${p.id}">` : fragrancePhoto(p) || productArt(p);
 }
 // If a photo link doesn't load (wrong address, or the site blocks it), show the drawing instead.
 document.addEventListener("error", e => { const im = e.target; if (im.tagName === "IMG" && im.dataset.pid) im.outerHTML = productArt(items[+im.dataset.pid]); }, true);

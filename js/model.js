@@ -65,3 +65,17 @@ function lookModelArt(look) {
   const main = (men.length ? men : worn).sort((a, b) => rank(a) - rank(b))[0];
   return main ? modelImg(modelPhotoKey(main)) : "";
 }
+
+// Realistic example bottle photos for fragrances (AI-generated, in images/fragrance/).
+function fragranceKey(p) {
+  if (p.category !== "Fragrance") return "";
+  const n = (p.name + " " + (p.tags || "")).toLowerCase(), men = /\bmen\b/.test(p.name.toLowerCase()) || (/\bmen\b/.test(n) && !/\bwomen\b/.test(n));
+  if (/gift set/.test(n)) return "f-giftset";
+  if (/oud|attar|\bitr\b/.test(n)) return "f-oud";
+  if (/body mist|body spray|deodorant/.test(n)) return men ? "f-mist-blue" : "f-mist-pink";
+  if (men) return /eau de parfum|blue|pepper/.test(n) ? "f-men-edp" : /fresh|aqua|sport|toilette|citrus|cedar/.test(n) ? "f-men-fresh" : "f-men-edp";
+  if (/rose|peony|floral/.test(p.name.toLowerCase())) return "f-rose";
+  if (/amber|vanilla|sandalwood|jasmine|musk/.test(n)) return "f-amber";
+  return "f-rose";
+}
+const fragrancePhoto = p => { const k = fragranceKey(p); return k ? `<img class="prod-photo" src="images/fragrance/${k}.webp" alt="${p.name.replace(/"/g, "")} (example photo)" loading="lazy" width="560" height="700">` : ""; };
