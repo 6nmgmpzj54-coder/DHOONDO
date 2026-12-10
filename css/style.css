@@ -697,3 +697,9 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .pdp-pic > .ai-tag { z-index: 2; }
 .pdp-pic.show-model > .ai-tag { display: none; }
 .pdp-pic.show-model > .prod-photo { opacity: 0; }
+
+/* Brands page: find box, type chips, and "search more brand websites" */
+.bigsearch.slim { margin: 12px 0; }
+.brand-list .brow[hidden] { display: none; }
+.more-sites { margin-top: 22px; }
+.more-sites h2 { margin: 0 0 4px; font-size: 1.05rem; }

@@ -52,6 +52,18 @@ const photosLink = p => "https://www.google.com/search?tbm=isch&q=" + encodeURIC
 // The product on the brand's own website: its exact page if data.js has one, otherwise the site's own search for it.
 const searchWords = p => p.name.replace(/\(.*?\)/g, "").replace(/\b(men's|women's|kids|boys)\b/gi, "").replace(/\s+/g, " ").trim();
 const shopLink = p => p.url || brandById[p.brand].search + encodeURIComponent(searchWords(p));
+// Brands that match a search's category, for "Search more brand websites".
+const BRAND_TYPES = ["All", "Women", "Men", "Kids", "Designer", "Shoes", "Jewellery", "Beauty", "Home"];
+const CAT_TYPE = { Women: "Women", Men: "Men", Kids: "Kids", Footwear: "Shoes", Jewellery: "Jewellery", Accessories: "Jewellery", Fragrance: "Beauty", Home: "Home" };
+const brandHas = (b, t) => t === "All" || b.types.split(" ").includes(t);
+const brandSearchLink = (b, q) => b.search + encodeURIComponent(q);
+function moreBrandSites(q, have) {
+  const t = CAT_TYPE[ui.category] || (/shoe|khussa|chappal|heel|sneaker|sandal/.test(q) ? "Shoes" : /perfume|fragrance|mist|attar|cologne|cream|serum|soap|shampoo/.test(q) ? "Beauty" : /cushion|towel|bedsheet|duvet|sofa|chair|table|curtain/.test(q) ? "Home" : /\bmen\b|mens|gents|shalwar kameez|waistcoat/.test(q) ? "Men" : /kids|baby|girl|boy/.test(q) ? "Kids" : "Women");
+  const list = BRANDS.filter(b => !have.includes(b.id) && brandHas(b, t));
+  if (!list.length) return "";
+  return `<section class="panel more-sites"><h2>Search “${esc(q)}” on more brand websites</h2><p class="muted">${list.length} more ${t === "Women" ? "" : t.toLowerCase() + " "}brands. Each opens that brand's own website in a new tab.</p>
+    <div class="has-brands">${list.map(b => `<a class="bchip" href="${brandSearchLink(b, q)}" target="_blank" rel="noopener">${monogram(b, "xs")}${esc(b.name)}</a>`).join("")}</div></section>`;
+}
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return `<span class="mono ${size}" style="--h:${hue}">${esc(b.name.replace(/[^A-Za-z]/g, "").slice(0, 2))}</span>`;
@@ -174,7 +186,7 @@ function cartTotals(cart) {
 }
 
 /* ================= UI shell ================= */
-const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false, btype: "All" };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -285,7 +297,8 @@ const views = {
         : shown.length ? `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
-    ${shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`;
+    ${shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}
+    ${ui.q.trim() ? moreBrandSites(label, brandsWith) : ""}`;
   },
 
   trending() {
@@ -305,17 +318,22 @@ const views = {
   },
 
   brands() {
-    return `<div class="sec-head"><h1>Brands</h1></div><p class="muted">Follow a brand to get a notification when it has a sale.</p>
-      <div class="brand-list">${BRANDS.map(b => { const n = items.filter(p => p.brand === b.id).length, s = SALES.find(x => x.brand === b.id);
-        return `<div class="brow"><a href="#brand-${b.id}" class="bname">${monogram(b)}<span><b>${esc(b.name)}</b><span class="muted">${n} products${s ? ` · <span class="saletag">${s.percent}% off</span>` : ""}</span></span></a>${followBtn(b.id)}</div>`; }).join("")}</div>`;
+    const list = BRANDS.filter(b => brandHas(b, ui.btype));
+    return `<div class="sec-head"><h1>Brands</h1></div><p class="muted">${BRANDS.length} Pakistani brands. Follow a brand to get a notification when it has a sale.</p>
+      <form class="bigsearch slim" role="search" onsubmit="return false"><span class="ico">${ICON.search}</span><input id="brand-q" type="search" placeholder="Find a brand" aria-label="Find a brand" autocomplete="off"></form>
+      <div class="chips" role="group" aria-label="Brand type">${BRAND_TYPES.map(t => `<button type="button" class="chip${ui.btype === t ? " on" : ""}" data-act="btype" data-t="${t}">${t === "All" ? "All brands" : t}</button>`).join("")}</div>
+      <div class="brand-list">${list.map(b => { const n = items.filter(p => p.brand === b.id).length, s = SALES.find(x => x.brand === b.id);
+        return `<div class="brow" data-name="${esc(b.name.toLowerCase())}"><a href="#brand-${b.id}" class="bname">${monogram(b)}<span><b>${esc(b.name)}</b><span class="muted">${n ? `${n} products` : esc(b.types.split(" ").join(" · "))}${s ? ` · <span class="saletag">${s.percent}% off</span>` : ""}</span></span></a>${followBtn(b.id)}</div>`; }).join("")}</div>
+      <p class="muted none-found" id="brand-none" hidden>No brand by that name yet.</p>`;
   },
 
   brand(id) {
     const b = brandById[id]; if (!b) return views.notfound();
     const s = SALES.find(x => x.brand === id), list = items.filter(p => p.brand === id).sort((a, c) => trend(c) - trend(a));
-    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length} products · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div>${followBtn(id)}</section>
+    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div>${followBtn(id)}</section>
       ${s ? `<div class="banner">${s.title}: <b>${s.percent}% off</b> ${s.category ? s.category.toLowerCase() : "everything"} · ends in ${s.endsInDays} days</div>` : ""}
-      ${grid(list)}`;
+      <form class="bigsearch slim" data-form="brand-site" data-b="${b.id}" role="search"><span class="ico">${ICON.search}</span><input id="brand-site-q" type="search" placeholder="Search the ${esc(b.name)} website" aria-label="Search the ${esc(b.name)} website" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
+      ${list.length ? grid(list) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot()}</span><div><b>No example products from ${esc(b.name)} yet.</b><br>Search their website above, or <a href="https://${b.domain}" target="_blank" rel="noopener">visit ${esc(b.domain)}</a>.</div></div>`}`;
   },
 
   product(pid) {
@@ -647,6 +665,7 @@ document.addEventListener("click", e => {
     else toast(now ? `Following ${brandById[id].name}. We'll tell you when they have a sale.` : `Stopped following ${brandById[id].name}.`);
     render();
   }
+  else if (a === "btype") { ui.btype = t.dataset.t; render(); }
   else if (a === "cat") { ui.category = t.dataset.cat; doSearch(ui.q); }
   else if (a === "q") doSearch(t.dataset.q);
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
@@ -684,6 +703,7 @@ document.addEventListener("click", e => {
 document.addEventListener("submit", e => {
   const f = e.target.dataset.form; if (!f) return; e.preventDefault();
   if (f === "home-search") doSearch($("home-q").value);
+  else if (f === "brand-site") { const q = $("brand-site-q").value.trim(), b = brandById[e.target.dataset.b]; window.open(q ? brandSearchLink(b, q) : "https://" + b.domain, "_blank", "noopener"); }
   else if (f === "search") { ui.q = $("search-q").value; render(); talkSearch(); }
   else if (f === "top-search") { doSearch($("top-q").value); $("top-q").blur(); }
   else if (f === "profile") {
@@ -703,6 +723,7 @@ let searchTimer;
 document.addEventListener("input", e => {
   const id = e.target.id;
   if (id === "search-q") { clearTimeout(searchTimer); searchTimer = setTimeout(() => { ui.q = e.target.value; const pos = e.target.selectionStart; render(); const el = $("search-q"); el.focus(); el.setSelectionRange(pos, pos); }, 250); }
+  else if (id === "brand-q") { const q = e.target.value.trim().toLowerCase(); let n = 0; document.querySelectorAll(".brow").forEach(r => { const on = !q || r.dataset.name.includes(q); r.hidden = !on; n += on; }); $("brand-none").hidden = n > 0; }
   else if (id === "f-price") { ui.maxPrice = +e.target.value; render(); $("f-price").focus(); }
 });
 document.addEventListener("change", e => {
