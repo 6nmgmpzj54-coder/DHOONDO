@@ -705,7 +705,7 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .more-sites h2 { margin: 0 0 4px; font-size: 1.05rem; }
 
 /* Brand list that drops down while typing, and brand matches on the search page */
-.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.16)); padding: 10px 12px 12px; max-height: 60vh; overflow: auto; text-align: left; animation: sgIn .16s ease-out; }
+.suggest { position: fixed; z-index: 80; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.16)); padding: 10px 12px 12px; max-height: 60vh; overflow: auto; text-align: left; animation: sgIn .16s ease-out; }
 @keyframes sgIn { from { opacity: 0; transform: translateY(-4px); } }
 .sg-all { display: flex; align-items: center; gap: 8px; width: 100%; background: var(--surface-2); border: 0; border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
 .sg-all svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }

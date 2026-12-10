@@ -78,14 +78,25 @@ function brandGroups(list, link = b => `#brand-${b.id}`) {
   return BRAND_TYPES.filter(t => groups[t]).map(t => `<div class="bgroup"><h3>${t === "Shoes" || t === "Beauty" || t === "Home" || t === "Designer" || t === "Jewellery" ? t : t + "'s wear"}</h3><div class="has-brands">${groups[t].map(b => `<a class="bchip" href="${link(b)}">${monogram(b, "xs")}${esc(b.name)}</a>`).join("")}</div></div>`).join("");
 }
 // The list that drops down under a search box while typing.
-function showSuggest(input) {
-  const form = input.closest("form"); let box = form.querySelector(".suggest");
-  const q = input.value.trim(), list = brandMatches(q).slice(0, 24);
-  if (!q || !list.length) { if (box) box.remove(); return; }
-  if (!box) { box = document.createElement("div"); box.className = "suggest"; box.setAttribute("role", "listbox"); form.appendChild(box); }
-  box.innerHTML = `<button type="submit" class="sg-all">${ICON.search} Search products for “${esc(q)}”</button><p class="sg-h">Brands ${q.length === 1 ? `starting with “${esc(q.toUpperCase())}”` : `matching “${esc(q)}”`}</p>${brandGroups(list)}`;
+// It sits on top of the page (not inside the box), so the blue banner can't cut it off.
+let suggestFor = null;
+function placeSuggest() {
+  const box = document.querySelector(".suggest"); if (!box || !suggestFor) return;
+  const r = suggestFor.closest("form").getBoundingClientRect();
+  box.style.left = r.left + "px"; box.style.top = r.bottom + 6 + "px"; box.style.width = r.width + "px";
+  box.style.maxHeight = Math.max(160, innerHeight - r.bottom - (innerWidth < 760 ? 76 : 16)) + "px";
 }
-function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); }
+function showSuggest(input) {
+  let box = document.querySelector(".suggest");
+  const q = input.value.trim(), list = brandMatches(q).slice(0, 24);
+  if (!q || !list.length) { hideSuggest(); return; }
+  if (!box) { box = document.createElement("div"); box.className = "suggest"; box.setAttribute("role", "listbox"); document.body.appendChild(box); }
+  suggestFor = input;
+  box.innerHTML = `<button type="button" class="sg-all" data-sg="all">${ICON.search} Search products for “${esc(q)}”</button><p class="sg-h">Brands ${q.length === 1 ? `starting with “${esc(q.toUpperCase())}”` : `matching “${esc(q)}”`}</p>${brandGroups(list)}`;
+  placeSuggest();
+}
+addEventListener("scroll", placeSuggest, { passive: true }); addEventListener("hashchange", () => hideSuggest()); addEventListener("resize", placeSuggest);
+function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); suggestFor = null; }
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return `<span class="mono ${size}" style="--h:${hue}">${esc(b.name.replace(/[^A-Za-z]/g, "").slice(0, 2))}</span>`;
@@ -669,6 +680,7 @@ function talkSearch() {
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-sg=all]") && suggestFor) { const f = suggestFor.closest("form"); hideSuggest(); f.requestSubmit(); return; }
   if (!e.target.closest(".suggest, #top-q, #home-q") || e.target.closest(".suggest a")) setTimeout(hideSuggest, 0);
   const t = e.target.closest("[data-act]"); if (!t) return;
   ui.lastClick = t;
