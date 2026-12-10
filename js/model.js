@@ -17,7 +17,27 @@ const MODEL_PHOTOS = {
   "m-winter": "Man in a puffer jacket and sweater",
   "g-frock": "Girl in a printed frock",
   "b-kurta": "Boy in a kurta shalwar",
+  "w-lawn-2": "Woman in a blue printed lawn suit", "w-lawn-3": "Woman in a mint printed lawn suit",
+  "w-formal-2": "Woman in an emerald embroidered formal suit", "w-formal-3": "Woman in a blush organza formal suit",
+  "w-winter-2": "Woman in a khaddar suit with a wool shawl", "w-western-2": "Woman in a knit top and jeans",
+  "w-jewel-2": "Woman wearing a gold necklace and earrings", "w-bag-2": "Woman carrying a tan tote bag",
+  "w-shoes-2": "Woman wearing embroidered khussa flats", "m-kurta-2": "Man in a sky-blue kurta shalwar",
+  "m-kurta-3": "Man in a grey kameez shalwar", "m-casual-2": "Man in a polo shirt and chinos",
+  "m-winter-2": "Man in a wool sweater", "m-waistcoat-2": "Man in a kurta with a velvet waistcoat",
+  "g-frock-2": "Girl in a yellow frock", "b-kurta-2": "Boy in a mint kurta shalwar",
 };
+// Different models for different products: each product gets one of the photos for its kind, picked by its number.
+function modelVariant(key, p) {
+  if (!key) return key;
+  const all = [key, key + "-2", key + "-3"].filter(k => MODEL_PHOTOS[k]);
+  // Take turns: the 1st product of this kind gets model 1, the 2nd model 2, and so on.
+  if (!modelVariant.rank && typeof items !== "undefined") {
+    modelVariant.rank = new Map(); const seen = {};
+    items.forEach(x => { const k = modelPhotoKey(x); if (k) { seen[k] = (seen[k] || 0) + 1; modelVariant.rank.set(x.id, seen[k] - 1); } });
+  }
+  const r = typeof p.id === "number" && modelVariant.rank && modelVariant.rank.has(p.id) ? modelVariant.rank.get(p.id) : [...String(p.name)].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7);
+  return all[r % all.length];
+}
 
 // Which kind of model suits a product: "f", "m", "g" (girl), "b" (boy) or null.
 function modelGender(p) {
@@ -54,7 +74,7 @@ function modelPhotoKey(p) {
 const modelImg = key => key ? `<img class="model-photo" src="images/models/${key}.webp" alt="${MODEL_PHOTOS[key]} (example photo)" loading="lazy" width="560" height="700">` : "";
 
 // A model photo for one product.
-function modelArt(p) { return modelImg(modelPhotoKey(p)); }
+function modelArt(p) { return modelImg(modelVariant(modelPhotoKey(p), p)); }
 
 // A model photo for a whole look, chosen from its main outfit piece.
 function lookModelArt(look) {
@@ -63,7 +83,7 @@ function lookModelArt(look) {
   const worn = look.products.filter(p => modelGender(p));
   const men = worn.filter(p => modelGender(p) === "m");
   const main = (men.length ? men : worn).sort((a, b) => rank(a) - rank(b))[0];
-  return main ? modelImg(modelPhotoKey(main)) : "";
+  return main ? modelImg(modelVariant(modelPhotoKey(main), main)) : "";
 }
 
 function fragranceKey(p) {
