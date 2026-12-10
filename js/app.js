@@ -318,9 +318,11 @@ const views = {
     const type = artType(p.name, p.category);
     const others = items.filter(x => x.brand !== p.brand && artType(x.name, x.category) === type).sort((a, c) => priceOf(a) - priceOf(c));
     const more = items.filter(x => x.brand === p.brand && x.id !== p.id).slice(0, 4);
+    const model = modelArt(p);
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#brand-${b.id}">${esc(b.name)}</a> / <span>${esc(p.name)}</span></nav>
     <section class="pdp">
-      <div class="pdp-media"><div class="pdp-pic">${pic(p)}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+      <div class="pdp-media"><div class="pdp-pic${model && ui.onModel ? " show-model" : ""}">${pic(p)}${model ? `<span class="model-pic">${model}</span>` : ""}${s ? `<span class="off big">-${s.percent}%</span>` : ""}</div>
+        ${model ? `<div class="pv-tabs" role="tablist" aria-label="Picture"><button type="button" role="tab" data-act="pv" data-v="item" aria-selected="${!ui.onModel}" class="${ui.onModel ? "" : "on"}"><span class="pv-thumb">${pic(p)}</span>Product</button><button type="button" role="tab" data-act="pv" data-v="model" aria-selected="${!!ui.onModel}" class="${ui.onModel ? "on" : ""}"><span class="pv-thumb">${model}</span>On model</button></div>` : ""}
         <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
           ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>
       <div class="pdp-info">
@@ -370,7 +372,7 @@ const views = {
     const more = looks.filter(x => x.id !== l.id && x.occasion === l.occasion).concat(looks.filter(x => x.id !== l.id && x.occasion !== l.occasion)).slice(0, 4);
     return `<nav class="crumbs"><a href="#home">Home</a> / <a href="#style">Style ideas</a> / <span>${esc(l.title)}</span></nav>
     <section class="look-hero">
-      <div class="look-pic lay-b big">${l.products.slice(0, 4).map(p => `<a href="#product-${p.id}">${pic(p)}</a>`).join("")}</div>
+      <div class="look-media">${lookModelArt(l) ? `<div class="look-model">${lookModelArt(l)}<span class="model-tag">Dressed in this look</span></div>` : ""}<div class="look-pic lay-b big">${l.products.slice(0, 4).map(p => `<a href="#product-${p.id}">${pic(p)}</a>`).join("")}</div></div>
       <div class="look-info"><span class="look-tag">${esc(l.occasion)}</span><h1>${esc(l.title)}</h1>
         <div class="dots big">${l.colors.map(c => `<i style="background:${c}"></i>`).join("")}<span class="muted">Mood colours</span></div>
         <p class="tip"><b>Styling tip:</b> ${esc(l.tip)}</p>
@@ -643,6 +645,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
+  else if (a === "pv") { ui.onModel = t.dataset.v === "model"; const box = document.querySelector(".pdp-pic"); box && box.classList.toggle("show-model", ui.onModel); document.querySelectorAll(".pv-tabs button").forEach(b => { const on = b.dataset.v === t.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); if (ui.onModel) Voice.say("Ta-da! How does it look?"); }
   else if (a === "photo-del") { delete myPhotos[pid]; saveMyPhotos(); toast("Your photo was removed. The drawing is back."); render(); }
   else if (a === "install" && installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); }
   else if (a === "occ") { ui.occasion = t.dataset.occ; render(); }

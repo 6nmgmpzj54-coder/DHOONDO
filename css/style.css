@@ -642,3 +642,26 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 @keyframes cartBump { 40% { transform: scale(1.35) rotate(-10deg); } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Cartoon models wearing the products */
+.pdp-pic .model-pic { position: absolute; inset: 0; opacity: 0; transform: scale(1.04); transition: opacity .35s, transform .35s; pointer-events: none; }
+.pdp-pic .model-pic svg { width: 100%; height: 100%; }
+.pdp-pic.show-model .model-pic { opacity: 1; transform: none; }
+.pdp-pic.show-model > svg.art:not(.model), .pdp-pic.show-model > img { opacity: 0; }
+.pdp-pic .model { animation: none !important; }
+.pv-tabs { display: flex; gap: 10px; }
+.pv-tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transition: border-color .2s, transform .2s; }
+.pv-tabs button:hover { transform: translateY(-2px); }
+.pv-tabs button.on { border-color: var(--accent); color: var(--accent); }
+.pv-thumb { display: block; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; }
+.pv-thumb svg, .pv-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.look-media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+.look-model { position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+.look-model svg { width: 100%; height: 100%; display: block; }
+.model-tag { position: absolute; left: 10px; bottom: 10px; background: rgba(255,255,255,.92); border-radius: 99px; padding: 4px 10px; font-size: .75rem; font-weight: 700; color: var(--accent); }
+.model .m-body { animation: modelSway 4s ease-in-out infinite; transform-origin: 100px 176px; }
+.model .m-eyes { animation: blink 4.5s infinite; transform-origin: 100px 44px; }
+@keyframes modelSway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) translateY(-1px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@media (max-width: 560px) { .look-media { grid-template-columns: 1fr; } .look-model { max-width: 340px; margin: 0 auto; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .model .m-body, .model .m-eyes { animation: none; } }
