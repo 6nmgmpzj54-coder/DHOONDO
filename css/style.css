@@ -703,3 +703,21 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .brand-list .brow[hidden] { display: none; }
 .more-sites { margin-top: 22px; }
 .more-sites h2 { margin: 0 0 4px; font-size: 1.05rem; }
+
+/* Brand list that drops down while typing, and brand matches on the search page */
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.16)); padding: 10px 12px 12px; max-height: 60vh; overflow: auto; text-align: left; animation: sgIn .16s ease-out; }
+@keyframes sgIn { from { opacity: 0; transform: translateY(-4px); } }
+.sg-all { display: flex; align-items: center; gap: 8px; width: 100%; background: var(--surface-2); border: 0; border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
+.sg-all svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.sg-all:hover { background: var(--accent-soft); }
+.sg-h { margin: 10px 2px 2px; font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.bgroup { margin-top: 8px; }
+.bgroup h3 { margin: 0 0 6px; font-size: .85rem; color: var(--accent-strong); }
+.bgroup .has-brands { margin-top: 0; }
+.brand-hits { margin: 12px 0; }
+.brand-hits h2 { margin: 0 0 2px; font-size: 1.05rem; }
+.letters { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 2px; }
+.letters button { min-width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+.letters button:hover { border-color: var(--accent); }
+.letters button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sub-h { font-size: 1.05rem; margin: 14px 0 10px; }
