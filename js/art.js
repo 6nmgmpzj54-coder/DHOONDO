@@ -20,6 +20,12 @@ const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidde
   <radialGradient id="dh-spot" cx=".42" cy=".38" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   <radialGradient id="dh-vignette" cx=".5" cy=".45" r=".78"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></radialGradient>
   <linearGradient id="dh-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset=".82" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+  <linearGradient id="dh-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+  <linearGradient id="dh-podium" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+  <radialGradient id="dh-podtop" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".7" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#e9e5df" stop-opacity=".6"/></radialGradient>
+  <linearGradient id="dh-reflect" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="dh-refmask" maskContentUnits="userSpaceOnUse"><rect x="0" y="168" width="200" height="40" fill="url(#dh-reflect)"/></mask>
+  <radialGradient id="dh-rim" cx=".5" cy=".5" r=".5"><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></radialGradient>
   <filter id="dh-blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
   <filter id="dh-shiny" x="-25%" y="-25%" width="150%" height="150%">
     <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/>
@@ -130,6 +136,8 @@ function drawItem(type, name, [bg, a, b]) {
 const JEWELLERY = ["necklace", "earrings", "bangles", "rings", "anklet", "tikka", "watch", "clips"];
 const sparkle = (x, y, s, d) => `<path class="spark" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" fill="#fff" stroke="#f4b400" stroke-width="1.5"/>`;
 
+// A round studio podium the product stands on, in a tint of its colours, for a 3D product-shot look.
+const podium = pal => `<g class="podium"><path d="M28 178 v26 h144 v-26 z" fill="${pal[2]}"/><path d="M28 178 v26 h144 v-26 z" fill="#fff" opacity=".28"/><path d="M28 178 v26 h144 v-26 z" fill="url(#dh-podium)"/><ellipse cx="100" cy="178" rx="72" ry="13" fill="${pal[2]}"/><ellipse cx="100" cy="178" rx="72" ry="13" fill="#fff" opacity=".3"/><ellipse cx="100" cy="178" rx="72" ry="13" fill="url(#dh-podtop)"/><ellipse cx="100" cy="178" rx="72" ry="13" fill="url(#dh-rim)"/></g>`;
 function productArt(p) {
   const pal = PALETTES[p.id % PALETTES.length];
   const type = artType(p.name, p.category);
@@ -138,5 +146,5 @@ function productArt(p) {
   // Thinner, softer outlines than a cartoon: a translucent dark edge, half as thick.
   const item = drawItem(type, p.name, pal).replace(/stroke="#2b1a22" stroke-width="([\d.]+)"/g, (_, w) => `stroke="rgba(0,0,0,.13)" stroke-width="${(w * 0.3).toFixed(1)}"`);
   const look = JEWELLERY.includes(type) || type === "bottle" ? "dh-shiny" : "dh-fabric";
-  return `<svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><rect width="200" height="200" fill="url(#dh-studio)"/><circle cx="100" cy="92" r="110" fill="url(#dh-spot)"/><ellipse class="floor" cx="100" cy="179" rx="58" ry="5" fill="#000" opacity=".16" filter="url(#dh-blur)"/><g class="it it-${type}" style="animation-delay:${delay}s"><g filter="url(#${look})">${item}</g></g><rect width="200" height="200" fill="url(#dh-vignette)"/>${sparks}<rect class="shine" x="-90" y="-20" width="60" height="240" fill="#fff" opacity=".12" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
+  return `<svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${p.name.replace(/"/g, "")}"><rect width="200" height="200" fill="${pal[0]}"/><rect width="200" height="200" fill="url(#dh-wall)"/><circle cx="100" cy="92" r="110" fill="url(#dh-spot)"/>${podium(pal)}<g class="refl" mask="url(#dh-refmask)" opacity=".5"><g transform="translate(0 352) scale(1 -1)"><g class="it it-${type}" style="animation-delay:${delay}s">${item}</g></g></g><ellipse class="floor" cx="100" cy="176" rx="56" ry="6" fill="#000" opacity=".22" filter="url(#dh-blur)"/><g class="it it-${type}" style="animation-delay:${delay}s"><g filter="url(#${look})">${item}</g></g><rect width="200" height="200" fill="url(#dh-vignette)"/>${sparks}<rect class="shine" x="-90" y="-20" width="60" height="240" fill="#fff" opacity=".12" transform="skewX(-18)" style="animation-delay:${(p.id % 9) * 0.6}s"/></svg>`;
 }

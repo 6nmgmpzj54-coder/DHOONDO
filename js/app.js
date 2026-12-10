@@ -543,7 +543,35 @@ function route() {
   const m = h.match(/^(product|brand|order|look)-(.+)$/);
   return m ? { name: m[1], arg: m[2] } : { name: views[h] ? h : "notfound", arg: null };
 }
-let lastRoute = "";
+let lastRoute = "", lastShown = "";
+// Page animations: the page slides in, sections float up as they scroll into view,
+// the hero numbers count up, and the home banner twinkles.
+const revealer = "IntersectionObserver" in window && !reduceMotion ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }), { rootMargin: "0px 0px -40px 0px" }) : null;
+function animateView(newPage) {
+  if (reduceMotion) return;
+  const v = $("view");
+  if (newPage) { v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter"); }
+  if (revealer && newPage) document.querySelectorAll("#view > .panel, #view > .two, #view > .rail, #view > .cats, #view > .sec-head, #view .board, #view .compare").forEach((el, i) => {
+    if (el.getBoundingClientRect().top > innerHeight * 0.85) { el.classList.add("reveal"); revealer.observe(el); }
+  });
+  if (!newPage) return;
+  document.querySelectorAll(".hero-stats b").forEach(b => {
+    const end = +b.textContent; if (!end) return; const t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const hero = document.querySelector(".hero-card");
+  if (hero && !hero.querySelector(".twinkle")) hero.insertAdjacentHTML("beforeend", Array.from({ length: 10 }, (_, i) => `<i class="twinkle" style="left:${(i * 37) % 95 + 2}%;top:${(i * 53) % 85 + 5}%;animation-delay:${(i * 0.45).toFixed(2)}s"></i>`).join(""));
+}
+// A ripple spreads from where you tap a button.
+document.addEventListener("pointerdown", e => {
+  if (reduceMotion) return;
+  const b = e.target.closest && e.target.closest(".btn, .chip, .pill"); if (!b) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height), s = document.createElement("span");
+  s.className = "ripple"; Object.assign(s.style, { width: d + "px", height: d + "px", left: e.clientX - r.left - d / 2 + "px", top: e.clientY - r.top - d / 2 + "px" });
+  if (getComputedStyle(b).position === "static") b.style.position = "relative";
+  b.style.overflow = "hidden"; b.appendChild(s); setTimeout(() => s.remove(), 650);
+});
 function render() {
   const r = route(), key = r.name + ":" + r.arg;
   if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } if (r.name === "look" && lookById[r.arg]) Voice.say(`Ooh, ${lookById[r.arg].title}! I love this look.`); }
@@ -552,6 +580,7 @@ function render() {
   bumpBadges();
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
   watchArt();
+  animateView(key !== lastShown); lastShown = key;
   if (r.name === "checkout") wireCard();
   if (r.name === "orders") document.getElementById("orders")?.scrollIntoView();
 }

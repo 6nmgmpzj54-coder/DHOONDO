@@ -588,6 +588,53 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .pimg, .pdp-pic { transform: perspective(700px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform .25s ease-out; will-change: transform; }
 .pimg::after, .pdp-pic::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.35), transparent 55%); opacity: var(--go, 0); transition: opacity .25s; }
 
+/* 3D look: deeper shadow under the picture frame, a soft turntable sway on the product page,
+   and a gentle lift towards you when you point at a card. */
+.pimg, .pdp-pic { transform-style: preserve-3d; }
+.pcard { transform-style: preserve-3d; }
+.pcard:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -14px rgba(20,20,30,.35); }
+.pcard .pimg::before, .pdp-pic::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 -30px 40px -30px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.6); border-radius: inherit; }
+.pdp-pic { box-shadow: 0 30px 60px -30px rgba(20,20,30,.45); }
+.pdp-pic .art { animation: turntable 9s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 50% 60%; }
+@keyframes turntable { 0%, 100% { transform: perspective(900px) rotateY(-6deg) rotateX(2deg) scale(1.14); } 50% { transform: perspective(900px) rotateY(6deg) rotateX(2deg) scale(1.14); } }
+.art .refl { pointer-events: none; }
+
+/* ---------- app animations ---------- */
+/* Each page slides in gently when you open it. */
+#view.enter { animation: pageIn .45s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(16px) scale(.995); } }
+/* Sections float up as you scroll to them. */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+/* The dark home banner has a slowly moving glow and twinkling sparkles. */
+.hero-card { position: relative; overflow: hidden; isolation: isolate; }
+.hero-card::before { content: ""; position: absolute; inset: -40%; z-index: -1; background: radial-gradient(circle at 30% 40%, rgba(255,92,168,.35), transparent 40%), radial-gradient(circle at 75% 65%, rgba(255,210,120,.22), transparent 38%); animation: glow 14s ease-in-out infinite alternate; }
+@keyframes glow { to { transform: translate(8%, -6%) rotate(25deg); } }
+.twinkle { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 2px rgba(255,255,255,.8); opacity: 0; animation: twinkle 3.2s ease-in-out infinite; pointer-events: none; z-index: 0; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .9; transform: scale(1); } }
+/* Buttons and chips: a little lift on hover and a ripple when tapped. */
+.btn, .chip, .pill, .cat, .fchip { transition: transform .18s cubic-bezier(.2,1.4,.4,1), box-shadow .2s, background-color .2s, color .2s; }
+.btn:hover, .chip:hover, .pill:hover, .fchip:hover { transform: translateY(-2px); }
+.btn:active, .chip:active, .pill:active { transform: translateY(0) scale(.95); }
+.cat:hover { transform: translateY(-4px) rotate(-1deg); }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .25; transform: scale(0); animation: ripple .6s ease-out forwards; pointer-events: none; }
+@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+/* Sale cards gently shine, and the percentage pulses. */
+.sale { position: relative; overflow: hidden; }
+.sale::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform: skewX(-18deg); animation: saleShine 5s ease-in-out infinite; pointer-events: none; }
+@keyframes saleShine { 0%, 65% { left: -60%; } 100% { left: 130%; } }
+.sale-pct { display: inline-block; animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+/* Hearts pop with a little burst. */
+.heart.on svg { animation: heartPop .45s cubic-bezier(.2,1.8,.4,1); }
+@keyframes heartPop { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* Bottom bar icon bounces when chosen. */
+.bnav a.on svg { animation: navHop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes navHop { 40% { transform: translateY(-5px) scale(1.12); } }
+/* Trending bars and look cards. */
+.look { animation: cardIn .5s both; }
+.board .look:nth-child(2n) { animation-delay: .06s; } .board .look:nth-child(3n) { animation-delay: .12s; }
+
 /* add-to-cart: the picture flies to the cart */
 .fly { position: fixed; z-index: 90; border-radius: 16px; overflow: hidden; pointer-events: none; box-shadow: var(--shadow-lg); }
 .fly svg, .fly img { width: 100%; height: 100%; }

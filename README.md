@@ -47,6 +47,7 @@ Plain HTML, CSS and JavaScript. No build step, nothing to install. The only exte
   The card form checks the number (Luhn check), detects Visa or Mastercard, and checks the expiry date and security code. If you save a card, only the brand, last 4 digits and expiry are kept.
 - **Order tracking:** after checkout you get an order number, a confirmation animation and a status timeline.
 - **Install it as an app:** Dhoondo can be installed on phones and computers, with its own icon, full-screen window and offline use for pages you've visited. Go to **Profile → Get the app** and tap **Install Dhoondo** (Chrome, Edge, Android). On iPhone, open the site in Safari, tap **Share**, then **Add to Home Screen**.
+- **3D pictures and animations:** every product stands on a round studio podium with a soft reflection, a shadow and studio light, and the product page picture slowly turns like a turntable. Pages slide in, sections float up as you scroll, the home banner glows and twinkles, the numbers count up, buttons ripple when tapped, sale cards shine and hearts pop. All motion is turned off for people who choose reduced motion.
 - **Pro design:** clean layout, light and dark mode (follows your device), a phone bottom bar, and it works at phone width.
 
 ## Project structure
