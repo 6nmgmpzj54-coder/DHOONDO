@@ -128,8 +128,8 @@ const PRODUCTS = [
   ["breakout", "Chino Trousers", "Men", 3490, "chinos trousers pants"],
   ["ego", "Women's Crop Hoodie", "Women", 3290, "hoodie crop women"],
   ["outfitters", "Women's Mom Jeans", "Women", 4290, "jeans denim mom women"],
-  ["outfitters", "Turtle Neck Sweater", "Men", 3990, "turtleneck turtle neck sweater jumper winter"],
-  ["ego", "Ribbed Turtle Neck Top", "Women", 2490, "turtleneck turtle neck top ribbed"],
+  ["outfitters", "Turtle Neck Sweater", "Men", 3990, "turtleneck turtle neck sweater jumper winter black grey camel"],
+  ["ego", "Ribbed Turtle Neck Top", "Women", 2490, "turtleneck turtle neck top ribbed black white"],
   ["breakout", "Puffer Jacket", "Men", 7990, "puffer jacket winter coat"],
   ["sapphire", "Leather Tote Bag", "Bags", 5490, "tote bag handbag leather"],
   ["khaadi", "Embroidered Clutch", "Bags", 2990, "clutch bag embroidered party"],
@@ -402,6 +402,22 @@ const PRODUCTS = [
   ["hopscotch", "Kids Denim Jacket", "Kids", 3890, "jacket denim kids winter"],
   ["hopscotch", "Girls' Printed Frock", "Kids", 2490, "frock girls kids dress"],
   ["hopscotch", "Boys' Kurta Shalwar", "Kids", 2590, "kurta shalwar boys kids eid"],
+  // Turtleneck sweaters from many brands, so one search shows them all side by side. Colours are listed in the tags.
+  ["breakout", "Men's Turtleneck Sweater", "Men", 4290, "turtleneck sweater jumper knit winter men black navy grey"],
+  ["charcoal", "Ribbed Turtleneck Sweater", "Men", 4590, "turtleneck sweater jumper knit ribbed winter men black charcoal camel"],
+  ["diners", "Wool Turtleneck Sweater", "Men", 4990, "turtleneck sweater jumper knit wool winter men black maroon grey"],
+  ["cambridge", "Merino Turtleneck Sweater", "Men", 5490, "turtleneck sweater jumper knit merino wool winter men black navy camel"],
+  ["royaltag", "Cable Knit Turtleneck Sweater", "Men", 5290, "turtleneck sweater jumper knit cable winter men cream black olive"],
+  ["gulahmed", "Men's Turtleneck Sweater", "Men", 3890, "turtleneck sweater jumper knit winter men black brown"],
+  ["uniworth", "Merino Turtleneck Sweater", "Men", 5990, "turtleneck sweater jumper knit merino wool winter men black navy"],
+  ["engine", "Men's Turtleneck Sweater", "Men", 3690, "turtleneck sweater jumper knit winter men grey navy"],
+  ["outfitters", "Women's Turtleneck Sweater", "Women", 3790, "turtleneck sweater jumper knit winter women black cream"],
+  ["generation", "Ribbed Turtleneck Sweater", "Women", 3490, "turtleneck sweater jumper knit ribbed winter women black maroon beige"],
+  ["limelight", "Women's Turtleneck Sweater", "Women", 3290, "turtleneck sweater jumper knit winter women black pink grey"],
+  ["beechtree", "Knit Turtleneck Sweater", "Women", 3990, "turtleneck sweater jumper knit winter women black white camel"],
+  ["sapphire", "Women's Turtleneck Sweater", "Women", 4490, "turtleneck sweater jumper knit winter women black green"],
+  ["ego", "Fitted Turtleneck Sweater", "Women", 3190, "turtleneck sweater jumper knit fitted winter women black white"],
+  ["zellbury", "Women's Turtleneck Sweater", "Women", 2990, "turtleneck sweater jumper knit winter women beige brown"],
 ];
 
 // Common misspellings and Urdu/English alternatives -> the word used in the catalogue
@@ -418,6 +434,30 @@ const SYNONYMS = {
   tshirt: "t-shirt", tee: "t-shirt", jean: "jeans", hoody: "hoodie",
   chadar: "shawl", shawal: "shawl", dupata: "dupatta", ring: "rings", payal: "anklet",
 };
+
+// Words that mean the same kind of thing. Searching any one of them finds products tagged with any other.
+const WORD_GROUPS = [
+  ["sweater", "jumper", "pullover", "knit", "knitwear"],
+  ["t-shirt", "tee", "tshirt"],
+];
+// Two-word names joined into one search word, so "turtle neck" never finds turtle necklaces.
+const PHRASES = [
+  [/\b(turtle|polo|roll|mock|high)[\s-]+necks?\b/g, "turtleneck"],
+  [/\bt[\s-]+shirts?\b|\btee shirts?\b/g, "t-shirt"], [/\bsweat[\s-]+shirts?\b/g, "sweatshirt"], [/\bhand[\s-]+bags?\b/g, "bag"],
+];
+// Colours. A search for a main colour (left) also finds its shades (right), e.g. "blue" finds navy.
+const COLOURS = {
+  black: ["black", "jet"], white: ["white", "ivory", "cream"], grey: ["grey", "charcoal"], blue: ["blue", "navy", "teal"],
+  brown: ["brown", "camel", "tan", "chocolate"], beige: ["beige", "cream", "nude", "fawn"], red: ["red", "maroon", "burgundy", "wine"],
+  pink: ["pink", "rose", "blush"], green: ["green", "olive", "emerald", "mint", "teal"], yellow: ["yellow", "mustard"],
+  purple: ["purple", "lilac", "lavender", "plum"], orange: ["orange", "rust", "peach"], gold: ["gold"], silver: ["silver"],
+};
+// Urdu and other spellings of colours.
+Object.assign(SYNONYMS, {
+  gray: "grey", kala: "black", kaala: "black", siyah: "black", safed: "white", safaid: "white", sufaid: "white", laal: "red", lal: "red",
+  neela: "blue", nila: "blue", hara: "green", hari: "green", peela: "yellow", pila: "yellow", gulabi: "pink", bhoora: "brown", bhura: "brown",
+  surmai: "grey", sunehri: "gold", turtlenecks: "turtleneck", jumpers: "jumper", pullovers: "pullover",
+});
 
 // SAMPLE sales. Followers of a brand get a notification when it has a sale.
 // percent applies to every product of that brand (or only one category if set).

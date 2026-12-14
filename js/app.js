@@ -3,10 +3,36 @@
 
 /* ================= data helpers ================= */
 const brandById = Object.fromEntries(BRANDS.map(b => [b.id, b]));
-const items = PRODUCTS.map(([brand, name, category, price, tags, img, url], id) => ({
-  id, brand, name, category, price, tags, img: img || "", url: url || "",
-  words: (name + " " + category + " " + tags + " " + brandById[brand].name).toLowerCase(),
-}));
+// "turtle neck", "polo neck" -> "turtleneck" etc., for both product text and what people type.
+const normPhrases = s => PHRASES.reduce((t, [r, v]) => t.replace(r, v), s.toLowerCase());
+const SHADES = [...new Set(Object.values(COLOURS).flat())];
+const SWATCH = { jet: "#111", cream: "#f3e9d2", charcoal: "#36454f", navy: "#1f2a52", camel: "#c19a6b", nude: "#e3bc9a", fawn: "#e5aa70", maroon: "#7a1f2b", burgundy: "#800020", wine: "#722f37", blush: "#f4c2c2", olive: "#6b7036", emerald: "#2e8b57", mint: "#98d8b0", mustard: "#d6a62c", lilac: "#c8a2c8", plum: "#8e4585", rust: "#b7410e", rose: "#e8a0b0", gold: "#d4af37", silver: "#c0c0c0", ivory: "#fffff0" };
+const isColour = w => !!COLOURS[w] || SHADES.includes(w);
+// Example colours for clothes, shoes and bags whose tags don't name any (the catalogue is example data).
+const EXAMPLE_COLOURS = {
+  Women: ["black", "white", "maroon", "pink", "beige", "green", "navy", "mustard", "lilac"],
+  Men: ["black", "white", "navy", "grey", "brown", "olive", "maroon"],
+  Kids: ["blue", "pink", "white", "yellow", "red", "green", "navy"],
+  Footwear: ["black", "brown", "tan", "beige", "white", "gold", "maroon"],
+  Bags: ["black", "brown", "tan", "beige", "maroon"], Accessories: ["black", "beige", "maroon", "navy", "pink"],
+};
+function coloursOf(id, name, category, tags) {
+  if (category === "Fragrance") return [];
+  const text = (name + " " + tags).toLowerCase(), found = SHADES.filter(c => new RegExp("\\b" + c + "\\b").test(text));
+  if (found.length || !EXAMPLE_COLOURS[category]) return found;
+  const pal = EXAMPLE_COLOURS[category], out = [];
+  for (let i = 0; out.length < 3; i++) { const c = pal[(id * 5 + i * (2 + id % 2)) % pal.length]; if (!out.includes(c)) out.push(c); else if (i > 20) break; }
+  return out;
+}
+const items = PRODUCTS.map(([brand, name, category, price, tags, img, url], id) => {
+  const colours = coloursOf(id, name, category, tags);
+  return {
+    id, brand, name, category, price, tags, img: img || "", url: url || "", colours,
+    words: normPhrases(name + " " + category + " " + tags + " " + brandById[brand].name),
+    // each colour plus its main colour, so "blue" finds navy and "black" finds black
+    ctext: colours.flatMap(c => [c, ...Object.keys(COLOURS).filter(f => COLOURS[f].includes(c))]).join(" "),
+  };
+});
 const CATEGORIES = ["All", ...new Set(items.map(p => p.category))];
 const fmt = n => "Rs " + Math.round(n).toLocaleString("en-PK");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -99,11 +125,12 @@ addEventListener("scroll", placeSuggest, { passive: true }); addEventListener("h
 // Product names matching what was typed: names with a word starting with it first, then names containing it.
 function productNameMatches(q) {
   q = q.trim().toLowerCase(); if (!q) return [];
+  const nq = normPhrases(q), hit = n => n.includes(q) || normPhrases(n).includes(nq);
   const names = new Map(); items.forEach(p => { if (!names.has(p.name)) names.set(p.name, p.category); });
   const all = [...names].map(([name, category]) => ({ name, category, n: items.filter(p => p.name === name).length }));
   const words = n => n.toLowerCase().split(/[^a-z0-9']+/);
   const starts = all.filter(x => words(x.name).some(w => w.startsWith(q)) || x.name.toLowerCase().startsWith(q));
-  const has = q.length > 1 ? all.filter(x => !starts.includes(x) && x.name.toLowerCase().includes(q)) : [];
+  const has = q.length > 1 ? all.filter(x => !starts.includes(x) && hit(x.name.toLowerCase())) : [];
   return [...starts, ...has];
 }
 function productGroups(list) {
@@ -117,7 +144,7 @@ function monogram(b, size = "") {
 }
 
 /* ================= spelling + search ================= */
-const VOCAB = [...new Set(items.flatMap(p => p.words.split(/[^a-z0-9-]+/)).filter(w => w.length > 2))];
+const VOCAB = [...new Set([...items.flatMap(p => (p.words + " " + p.ctext).split(/[^a-z0-9-]+/)), ...SHADES, ...Object.keys(COLOURS), ...WORD_GROUPS.flat()].filter(w => w.length > 2))];
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -136,7 +163,9 @@ function fixWord(w) {
 }
 const wordRe = {};
 const re = w => wordRe[w] || (wordRe[w] = new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(s|es)?(?![a-z0-9])"));
-const matches = (p, w) => re(w).test(p.words) || (w === "turtleneck" && p.words.includes("turtle neck"));
+const GROUP = {}; WORD_GROUPS.forEach(g => g.forEach(w => GROUP[w] = g));
+// A colour word must be one of the product's colours (or in its name); any other word can be any word of its group.
+const matches = (p, w) => isColour(w) ? re(w).test(p.ctext) || re(w).test(p.name.toLowerCase()) : (GROUP[w] || [w]).some(x => re(x).test(p.words));
 function score(p, words) {
   const name = p.name.toLowerCase(); let s = 0;
   for (const w of words) s += re(w).test(name) ? 3 : matches(p, w) ? 1 : 0;
@@ -146,7 +175,7 @@ function score(p, words) {
 // Little words like "for" or "with" are skipped, so "perfume for men" finds men's perfumes.
 const STOP_WORDS = new Set(["for", "the", "a", "an", "and", "with", "in", "of", "to", "on", "me", "my", "i", "want", "show", "some", "please", "any", "best", "new"]);
 function search(q, f) {
-  const raw = q.toLowerCase().trim().split(/\s+/).filter(w => w && !STOP_WORDS.has(w)), words = raw.map(fixWord);
+  const raw = normPhrases(q).trim().split(/\s+/).filter(w => w && !STOP_WORDS.has(w)), words = raw.map(fixWord);
   // Only say "you typed..." for real spelling fixes, not for plurals like perfumes → perfume.
   const same = (w, f) => w === f || w === f + "s" || w === f + "es" || w.replace(/'s$/, "") === f;
   const corrected = raw.some((w, i) => !same(w, words[i])) ? words.join(" ") : null;
@@ -154,9 +183,23 @@ function search(q, f) {
   const sorter = f.sort === "low" ? (a, b) => priceOf(a) - priceOf(b) : f.sort === "high" ? (a, b) => priceOf(b) - priceOf(a)
     : f.sort === "trend" ? (a, b) => trend(b) - trend(a) : (a, b) => score(b, words) - score(a, words) || trend(b) - trend(a);
   if (!words.length) return { exact: pool.sort(sorter), related: [], corrected: null, label: "" };
+  // Every brand's products are searched together, so the results are one list across all brands.
   const exact = pool.filter(p => words.every(w => matches(p, w)));
-  const related = exact.length ? [] : pool.filter(p => words.some(w => matches(p, w)));
-  return { exact: exact.sort(sorter), related: related.sort(sorter), corrected, label: words.join(" ") };
+  let related = [], note = "";
+  if (!exact.length) {
+    // Nothing in that colour: show the same kind of item in other colours.
+    const cols = words.filter(isColour), rest = words.filter(w => !isColour(w));
+    if (cols.length && rest.length) {
+      related = pool.filter(p => rest.every(w => matches(p, w)));
+      if (related.length) note = `No ${cols.join(" or ")} ones yet. Showing ${rest.join(" ")} in other colours.`;
+    }
+    // Otherwise the products that match the most words.
+    if (!related.length) {
+      const hits = pool.map(p => [p, words.filter(w => matches(p, w)).length]), best = Math.max(0, ...hits.map(h => h[1]));
+      related = best ? hits.filter(h => h[1] === best).map(h => h[0]) : [];
+    }
+  }
+  return { exact: exact.sort(sorter), related: related.sort(sorter), corrected, note, label: words.join(" ") };
 }
 
 /* ================= trending (example popularity + this user's views) ================= */
@@ -265,6 +308,7 @@ function productCard(p, i = 0) {
     <div class="pbody">
       <a class="pbrand" href="#brand-${b.id}">${esc(b.name)}</a>
       <a class="pname" href="#product-${p.id}">${esc(p.name)}</a>
+      ${p.colours.length ? `<span class="pdots" title="Colours: ${p.colours.join(", ")}">${p.colours.map(c => `<i style="background:${SWATCH[c] || c}"></i>`).join("")}<span>${p.colours.map(c => c[0].toUpperCase() + c.slice(1)).join(" · ")}</span></span>` : ""}
       <a class="plink" href="${shopLink(p)}" target="_blank" rel="noopener">View on ${esc(b.domain)} ↗</a>
       <div class="prow"><span class="price">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s>` : ""}</div>
       <button class="btn small block" type="button" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button>
@@ -342,7 +386,7 @@ const views = {
     <div class="found">
       <p>${!ui.q.trim() ? `<b>${shown.length}</b> products from <b>${brandsWith.length}</b> brands`
         : r.exact.length ? `<b>${shown.length}</b> result${shown.length === 1 ? "" : "s"} for “${esc(label)}” from <b>${brandsWith.length}</b> brand${brandsWith.length === 1 ? "" : "s"}`
-        : shown.length ? `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.` : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
+        : shown.length ? (r.note ? `${esc(r.note)} <b>${shown.length}</b> found.` : `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.`) : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
     ${!shown.length && brandMatches(ui.q).some(b => items.some(p => p.brand === b.id)) ? `<h2 class="sub-h">Products from these brands</h2>${grid(items.filter(p => brandMatches(ui.q).some(b => b.id === p.brand)))}` : shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}
@@ -405,6 +449,7 @@ const views = {
         <h1>${esc(p.name)}</h1>
         <div class="pdp-price"><span class="price lg">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s><span class="saletag">${esc(s.title)} · ${s.percent}% off</span>` : ""}</div>
         <p class="muted">${esc(p.category)} · ${Math.round(baseViews(p) / 10)} people viewed this today (example)</p>
+        ${p.colours.length ? `<div class="opt"><span class="lbl">Colours</span><div class="swatches">${p.colours.map(c => `<span class="swatch"><i style="background:${SWATCH[c] || c}"></i>${c[0].toUpperCase() + c.slice(1)}</span>`).join("")}</div></div>` : ""}
         ${sizes ? `<div class="opt"><span class="lbl">Size</span><div class="sizes" role="group" aria-label="Size">${sizes.map(z => `<button type="button" class="size${ui.size === z ? " on" : ""}" data-act="size" data-size="${z}">${z}</button>`).join("")}</div></div>` : ""}
         <div class="opt"><span class="lbl">Quantity</span><div class="qty"><button type="button" data-act="pqty" data-d="-1" aria-label="Less">−</button><span>${ui.qty}</span><button type="button" data-act="pqty" data-d="1" aria-label="More">+</button></div></div>
         <div class="buy"><button class="btn primary lg" type="button" data-act="add-pdp" data-pid="${p.id}">Add to cart</button><button class="btn dark lg" type="button" data-act="buy-now" data-pid="${p.id}">Buy now</button>
