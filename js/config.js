@@ -1,8 +1,6 @@
-// Dhoondo's online database for brand partners (Supabase). See PARTNERS.md for how to set it up.
-// Both values are safe to publish: the key is Supabase's public "publishable" (or "anon") key,
-// and the database rules in supabase/schema.sql decide what anyone can read or change.
-// While these are empty, the app shows only its built-in example catalogue.
+// Address of Dhoondo's own server in Pakistan, which stores brand accounts and their products
+// (PocketBase, see server/README.md). Leave it empty and the app shows only its built-in examples,
+// and the brand portal says "Coming soon".
 window.DHOONDO_CONFIG = {
-  supabaseUrl: "",   // e.g. "https://abcdefghijkl.supabase.co"
-  supabaseKey: "",   // the publishable key, starts with "sb_publishable_" (or the older "anon" key)
+  apiUrl: "",   // e.g. "https://api.dhoondo.pk"
 };

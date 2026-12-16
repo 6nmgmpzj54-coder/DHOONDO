@@ -9,24 +9,53 @@ const TYPES = ["Women", "Men", "Kids", "Jewellery", "Shoes", "Bags", "Beauty", "
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = n => "Rs " + Math.round(n).toLocaleString("en-PK");
-const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const when = t => t ? new Date(String(t).replace(" ", "T")).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const slugify = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const cleanUrl = s => { s = (s || "").trim(); if (!s) return ""; if (!/^https?:\/\//i.test(s)) s = "https://" + s; try { return new URL(s).href; } catch (e) { return null; } };
 
+const API = (CFG.apiUrl || "").replace(/\/$/, "");
 const app = $("#app");
-const S = { sb: null, user: null, brand: null, products: [], admin: false, allBrands: [], counts: {}, view: "dash", edit: null, authTab: "signup", note: "" };
+const S = { user: null, brand: null, products: [], admin: false, allBrands: [], counts: {}, view: "dash", edit: null, authTab: "signup", note: "" };
+const TOKEN_KEY = "dhoondo-partner-auth";
+
+// Talks to Dhoondo's own server (PocketBase) in Pakistan.
+const auth = { get() { try { return JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(TOKEN_KEY, JSON.stringify(v)) : localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } } };
+async function api(method, path, body) {
+  const a = auth.get(), headers = {};
+  if (a && a.token) headers.Authorization = a.token;
+  if (body && !(body instanceof FormData)) { headers["Content-Type"] = "application/json"; body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(API + path, { method, headers, body }); } catch (e) { throw new Error("Failed to fetch"); }
+  const j = r.status === 204 ? null : await r.json().catch(() => null);
+  if (r.status === 401 && a) { auth.set(null); S.user = null; }
+  if (!r.ok) {
+    const fields = j && j.data ? Object.entries(j.data).map(([k, v]) => k + ": " + (v.message || "")).join(" ") : "";
+    const e = new Error((j && j.message ? j.message : "HTTP " + r.status) + (fields ? " " + fields : "")); e.status = r.status; e.data = j && j.data; throw e;
+  }
+  return j;
+}
+const q = o => "?" + new URLSearchParams(o).toString();
+const all = async (col, filter, sort) => {
+  const out = []; for (let page = 1; page < 50; page++) {
+    const j = await api("GET", `/api/collections/${col}/records` + q({ page, perPage: 500, filter: filter || "", sort: sort || "-created", skipTotal: 1 }));
+    out.push(...j.items); if (j.items.length < 500) break;
+  } return out;
+};
+const imgOf = p => p.image ? `${API}/api/files/products/${p.id}/${p.image}?thumb=200x200` : p.image_url;
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3200);
 }
 function friendly(err) {
-  const m = (err && (err.message || err.error_description)) || String(err || "");
-  if (/duplicate key.*slug/i.test(m)) return "Another brand already uses that link name. Try a slightly different one.";
-  if (/one_per_owner/i.test(m)) return "This account already has a brand.";
-  if (/Invalid login/i.test(m)) return "That email and password don't match. Check them, or reset your password.";
-  if (/Email not confirmed/i.test(m)) return "Please confirm your email first. Open the link we sent you, then log in.";
-  if (/password.*(6|characters)/i.test(m)) return "Use a password of at least 8 characters.";
+  const m = (err && err.message) || String(err || "");
+  const d = (err && err.data) || {};
+  if (d.slug) return "Another brand already uses that link name, or it has the wrong letters. Use small letters, numbers and dashes.";
+  if (d.owner) return "This account already has a brand.";
+  if (d.email) return "That email can't be used. It may already have an account, so try logging in.";
+  if (d.password || d.passwordConfirm) return "Use a password of at least 8 characters.";
+  if (d.image) return "That photo is too big or not a JPG, PNG or WebP picture.";
+  if (/Failed to authenticate/i.test(m)) return "That email and password don't match. Check them, or reset your password.";
   if (/Failed to fetch|NetworkError/i.test(m)) return "Couldn't reach Dhoondo's server. Check your internet and try again.";
   return m || "Something went wrong. Please try again.";
 }
@@ -34,34 +63,30 @@ function busy(btn, on) { if (btn) { btn.disabled = on; if (on) { btn.dataset.t =
 
 /* ---------------- start ---------------- */
 function start() {
-  if (!CFG.supabaseUrl || !CFG.supabaseKey) {
+  if (!API) {
     app.innerHTML = `${intro()}<section class="panel"><h2>Coming soon</h2><p class="muted">Brand sign-up opens very soon. Please check back shortly.</p></section>`;
     return;
   }
-  if (!window.supabase) { app.innerHTML = `<section class="panel"><p class="pt-msg bad">Couldn't load the sign-in system. Check your internet and refresh the page.</p></section>`; return; }
-  S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
-  S.sb.auth.onAuthStateChange((ev, session) => {
-    S.user = session ? session.user : null;
-    if (ev === "PASSWORD_RECOVERY") S.view = "newpass";
-    setTimeout(load, 0); // don't call the database from inside this callback
-  });
+  const params = new URLSearchParams(location.search);
+  if (params.get("reset")) { S.view = "newpass"; S.resetToken = params.get("reset"); }
+  const a = auth.get(); S.user = a && a.record || null;
+  load();
 }
 
 async function load() {
   renderNav();
   if (!S.user) { S.brand = null; return render(); }
-  const sb = S.sb;
-  const [b, a] = await Promise.all([sb.from("partner_brands").select("*").eq("owner", S.user.id).maybeSingle(), sb.rpc("is_admin")]);
-  if (b.error) { app.innerHTML = `<section class="panel"><p class="pt-msg bad">${esc(friendly(b.error))}</p></section>`; return; }
-  S.brand = b.data; S.admin = !!a.data;
-  if (S.brand) {
-    const p = await sb.from("partner_products").select("*").eq("brand_id", S.brand.id).order("created_at", { ascending: false });
-    S.products = p.data || [];
-  } else S.products = [];
-  if (S.admin) {
-    const [all, pc] = await Promise.all([sb.from("partner_brands").select("*").order("created_at", { ascending: false }), sb.from("partner_products").select("brand_id")]);
-    S.allBrands = all.data || []; S.counts = {};
-    (pc.data || []).forEach(r => { S.counts[r.brand_id] = (S.counts[r.brand_id] || 0) + 1; });
+  try {
+    const [brands, me] = await Promise.all([all("brands", `owner = "${S.user.id}"`), api("GET", "/api/dhoondo/me")]);
+    S.brand = brands[0] || null; S.admin = !!me.admin;
+    S.products = S.brand ? await all("products", `brand = "${S.brand.id}"`) : [];
+    if (S.admin) {
+      S.allBrands = await all("brands"); S.counts = {};
+      (await all("products")).forEach(r => { S.counts[r.brand] = (S.counts[r.brand] || 0) + 1; });
+    }
+  } catch (e) {
+    if (!S.user) return load();
+    app.innerHTML = `<section class="panel"><p class="pt-msg bad">${esc(friendly(e))}</p></section>`; return;
   }
   render();
 }
@@ -86,6 +111,7 @@ function intro() {
 function render() {
   if (S.view === "newpass" && S.user) return (app.innerHTML = newPassView());
   if (!S.user) return (app.innerHTML = intro() + authView());
+  if (!S.brand && S.admin && S.view !== "brandform") return (app.innerHTML = adminView() + `<section class="panel"><p class="muted">You're logged in as the Dhoondo team. <button class="btn small" data-act="brandform">Add a brand of your own</button></p></section>`);
   if (!S.brand || S.view === "brandform") return (app.innerHTML = (S.brand ? "" : intro()) + brandForm(S.brand));
   if (S.view === "product") return (app.innerHTML = productForm(S.edit));
   app.innerHTML = dashboard() + (S.admin ? adminView() : "");
@@ -127,7 +153,7 @@ function brandForm(b) {
       </div>
       <p class="hint">Your name and phone number are only seen by the Dhoondo team, never by shoppers.</p>
       ${b ? "" : `<label class="check"><input type="checkbox" name="terms" required><span>I work for this brand and can list its products. The product names, prices, photos and links I add are correct, and Dhoondo may show them in its app and link shoppers to our website.</span></label>`}
-      <div class="row"><button class="btn primary lg">${b ? "Save details" : "Send for approval"}</button>${b ? `<button type="button" class="btn lg" data-act="back">Cancel</button>` : ""}</div>
+      <div class="row"><button class="btn primary lg">${b ? "Save details" : "Send for approval"}</button>${b || S.admin ? `<button type="button" class="btn lg" data-act="back">Cancel</button>` : ""}</div>
     </form></section>`;
 }
 
@@ -140,9 +166,9 @@ function statusMsg(b) {
 function dashboard() {
   const b = S.brand, P = S.products;
   const list = P.length ? P.map(p => `<div class="pt-item">
-      ${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}
+      ${imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}
       <div><div class="t">${esc(p.title)}${p.source === "feed" ? `<span class="pt-badge">from your shop</span>` : ""}${p.hidden ? `<span class="pt-badge">hidden</span>` : ""}${!p.active ? `<span class="pt-badge">no longer in your shop</span>` : ""}${!p.in_stock ? `<span class="pt-badge">sold out</span>` : ""}</div>
-        <div class="s">${esc(p.category)} · ${p.sale_price != null && p.sale_price < p.price ? `<s>${fmt(p.price)}</s> ${fmt(p.sale_price)}` : fmt(p.price)}</div></div>
+        <div class="s">${esc(p.category)} · ${p.sale_price && p.sale_price < p.price ? `<s>${fmt(p.price)}</s> ${fmt(p.sale_price)}` : fmt(p.price)}</div></div>
       <div class="a">${p.source === "feed"
         ? `<button class="btn small" data-act="hide" data-id="${p.id}">${p.hidden ? "Show" : "Hide"}</button>`
         : `<button class="btn small" data-act="edit" data-id="${p.id}">Edit</button><button class="btn small" data-act="hide" data-id="${p.id}">${p.hidden ? "Show" : "Hide"}</button><button class="btn small" data-act="del" data-id="${p.id}">Delete</button>`}</div>
@@ -179,13 +205,12 @@ function productForm(p) {
       <div class="row">
         <label>Category<select name="category" required>${CATEGORIES.map(c => `<option${p?.category === c ? " selected" : ""}>${c}</option>`).join("")}</select></label>
         <label>Price (Rs)<input name="price" type="number" min="0" step="1" required value="${esc(p?.price)}"></label>
-        <label>Sale price (Rs)<input name="sale_price" type="number" min="0" step="1" value="${esc(p?.sale_price)}"><span class="hint">Only if it's on sale.</span></label>
+        <label>Sale price (Rs)<input name="sale_price" type="number" min="0" step="1" value="${p && p.sale_price ? p.sale_price : ""}"><span class="hint">Only if it's on sale.</span></label>
       </div>
       <div class="row" style="align-items:end">
         <label>Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">A clear photo of the product. JPG, PNG or WebP.</span></label>
-        <img class="pt-preview" id="pt-prev" alt="" ${p?.image_url ? `src="${esc(p.image_url)}"` : "hidden"}>
+        <img class="pt-preview" id="pt-prev" alt="" ${p && imgOf(p) ? `src="${esc(imgOf(p))}"` : "hidden"}>
       </div>
-      <input type="hidden" name="image_url" value="${esc(p?.image_url)}">
       <label>Link to this product on your website<input name="product_url" value="${esc(p?.product_url)}" placeholder="https://www.yourbrand.pk/products/..."><span class="hint">Shoppers tap "Buy" in Dhoondo and land on this page.</span></label>
       <label>Search words<textarea name="tags" placeholder="black, lawn, embroidered, kurta, summer, 2 piece">${esc(p?.tags)}</textarea><span class="hint">Colours, fabric and words shoppers might type. Separate them with commas.</span></label>
       <label class="check"><input type="checkbox" name="in_stock"${!p || p.in_stock ? " checked" : ""}><span>In stock</span></label>
@@ -196,12 +221,13 @@ function productForm(p) {
 function adminView() {
   const rows = S.allBrands.map(b => `<div class="pt-item">
       <div><div class="t">${esc(b.name)} <span class="pt-badge ${b.status}">${b.status}</span>${b.feed_enabled ? `<span class="pt-badge on">import on</span>` : ""}</div>
-        <div class="s">${esc(b.contact_name)} · ${esc(b.phone)} · ${esc(b.city)} · ${b.website ? `<a href="${esc(cleanUrl(b.website) || "#")}" target="_blank" rel="noopener">${esc(b.website)}</a>` : "no website"} · ${S.counts[b.id] || 0} products · joined ${when(b.created_at)}</div>
+        <div class="s">${[esc(b.contact_name), esc(b.phone), esc(b.city), b.website ? `<a href="${esc(cleanUrl(b.website) || "#")}" target="_blank" rel="noopener">${esc(b.website)}</a>` : "no website", `${S.counts[b.id] || 0} products`, `joined ${when(b.created)}`].filter(Boolean).join(" · ")}</div>
         <div class="s">${b.feed_permission ? `Import permission from ${esc(b.feed_permission_by || "?")} on ${when(b.feed_permission_at)} for ${b.feed_url ? `<a href="${esc((cleanUrl(b.feed_url) || "").replace(/\/?$/, "/products.json"))}" target="_blank" rel="noopener">${esc(b.feed_url)}</a>` : "no address"}` : "No import permission"}${b.feed_last_run ? ` · last import ${when(b.feed_last_run)}: ${esc(b.feed_last_result)}` : ""}</div></div>
       <div class="a">
         ${b.status !== "approved" ? `<button class="btn small primary" data-act="status" data-v="approved" data-id="${b.id}">Approve</button>` : ""}
         ${b.status !== "rejected" ? `<button class="btn small" data-act="status" data-v="rejected" data-id="${b.id}">${b.status === "approved" ? "Take offline" : "Reject"}</button>` : ""}
         ${b.feed_permission && b.feed_url ? `<button class="btn small" data-act="feed" data-id="${b.id}">${b.feed_enabled ? "Stop import" : "Start import"}</button>` : ""}
+        ${b.feed_enabled && b.status === "approved" ? `<button class="btn small" data-act="runfeed" data-id="${b.id}">Import now</button>` : ""}
       </div></div>`).join("");
   return `<section class="panel pt-admin"><h2>Dhoondo team: all brands (${S.allBrands.length})</h2>
     <p class="muted small">Approve a brand to put its products in the app. Start an import only after you have opened the shop link and checked it's the brand's real website.</p>
@@ -225,32 +251,38 @@ function shrink(file) {
 }
 
 /* ---------------- events ---------------- */
+const patch = (col, id, body) => api("PATCH", `/api/collections/${col}/records/${id}`, body);
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-tab],[data-act]"); if (!t) return;
   if (t.dataset.tab) { e.preventDefault(); S.authTab = t.dataset.tab; S.note = ""; return render(); }
-  const act = t.dataset.act, id = t.dataset.id, sb = S.sb;
-  if (act === "logout") { await sb.auth.signOut(); S.view = "dash"; return; }
-  if (act === "back") { S.view = "dash"; S.edit = null; return render(); }
-  if (act === "brandform") { S.view = "brandform"; return render(); }
-  if (act === "add") { S.view = "product"; S.edit = null; render(); return scrollTo(0, 0); }
-  if (act === "edit") { S.view = "product"; S.edit = S.products.find(p => p.id === id); render(); return scrollTo(0, 0); }
-  if (act === "hide") {
-    const p = S.products.find(x => x.id === id), r = await sb.from("partner_products").update({ hidden: !p.hidden }).eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast(p.hidden ? "It shows in Dhoondo again." : "Hidden from Dhoondo."); return load();
-  }
-  if (act === "del") {
-    if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "Tap again to delete"; return; }
-    const r = await sb.from("partner_products").delete().eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast("Product deleted."); return load();
-  }
-  if (act === "status") {
-    const r = await sb.from("partner_brands").update({ status: t.dataset.v }).eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast(t.dataset.v === "approved" ? "Brand approved. Its products are now in the app." : "Brand is offline."); return load();
-  }
-  if (act === "feed") {
-    const b = S.allBrands.find(x => x.id === id), r = await sb.from("partner_brands").update({ feed_enabled: !b.feed_enabled }).eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast(b.feed_enabled ? "Import stopped." : "Import switched on. It runs once a day."); return load();
-  }
+  const act = t.dataset.act, id = t.dataset.id;
+  try {
+    if (act === "logout") { auth.set(null); S.user = null; S.view = "dash"; return load(); }
+    if (act === "back") { S.view = "dash"; S.edit = null; return render(); }
+    if (act === "brandform") { S.view = "brandform"; return render(); }
+    if (act === "add") { S.view = "product"; S.edit = null; render(); return scrollTo(0, 0); }
+    if (act === "edit") { S.view = "product"; S.edit = S.products.find(p => p.id === id); render(); return scrollTo(0, 0); }
+    if (act === "hide") {
+      const p = S.products.find(x => x.id === id); await patch("products", id, { hidden: !p.hidden });
+      toast(p.hidden ? "It shows in Dhoondo again." : "Hidden from Dhoondo."); return load();
+    }
+    if (act === "del") {
+      if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "Tap again to delete"; return; }
+      await api("DELETE", `/api/collections/products/records/${id}`); toast("Product deleted."); return load();
+    }
+    if (act === "status") {
+      await patch("brands", id, { status: t.dataset.v });
+      toast(t.dataset.v === "approved" ? "Brand approved. Its products are now in the app." : "Brand is offline."); return load();
+    }
+    if (act === "feed") {
+      const b = S.allBrands.find(x => x.id === id); await patch("brands", id, { feed_enabled: !b.feed_enabled });
+      toast(b.feed_enabled ? "Import stopped." : "Import switched on. It runs every night, or press Import now."); return load();
+    }
+    if (act === "runfeed") {
+      busy(t, true); const r = await api("POST", `/api/dhoondo/import/${id}`);
+      toast(r.results && r.results[0] ? r.results[0].result : "Nothing to import."); return load();
+    }
+  } catch (err) { busy(t, false); toast(friendly(err)); }
 });
 
 document.addEventListener("change", e => {
@@ -259,37 +291,35 @@ document.addEventListener("change", e => {
   prev.src = URL.createObjectURL(f); prev.hidden = false;
 });
 
+const here = () => location.origin + location.pathname;
 document.addEventListener("submit", async e => {
   const f = e.target.closest("form[data-form]"); if (!f) return;
   e.preventDefault();
-  const kind = f.dataset.form, d = new FormData(f), btn = f.querySelector("button:not([type=button])"), sb = S.sb;
+  const kind = f.dataset.form, d = new FormData(f), btn = f.querySelector("button:not([type=button])");
   busy(btn, true);
   try {
+    const email = (d.get("email") || "").trim(), password = d.get("password");
     if (kind === "signup") {
-      const r = await sb.auth.signUp({ email: d.get("email").trim(), password: d.get("password"), options: { emailRedirectTo: location.origin + location.pathname } });
-      if (r.error) throw r.error;
-      if (!r.data.session) { S.note = "Almost done! We sent you an email. Open the link in it to confirm your account, then come back and log in."; S.authTab = "login"; render(); }
+      await api("POST", "/api/collections/users/records", { email, password, passwordConfirm: password });
+      const r = await api("POST", "/api/collections/users/auth-with-password", { identity: email, password });
+      auth.set(r); S.user = r.record; await load();
     } else if (kind === "login") {
-      const r = await sb.auth.signInWithPassword({ email: d.get("email").trim(), password: d.get("password") });
-      if (r.error) throw r.error;
+      const r = await api("POST", "/api/collections/users/auth-with-password", { identity: email, password });
+      auth.set(r); S.user = r.record; S.note = ""; await load();
     } else if (kind === "reset") {
-      const r = await sb.auth.resetPasswordForEmail(d.get("email").trim(), { redirectTo: location.origin + location.pathname });
-      if (r.error) throw r.error;
+      await api("POST", "/api/collections/users/request-password-reset", { email });
       S.note = "If that email has an account, we've sent it a link to choose a new password."; S.authTab = "login"; render();
     } else if (kind === "newpass") {
-      const r = await sb.auth.updateUser({ password: d.get("password") });
-      if (r.error) throw r.error;
-      S.view = "dash"; toast("Password saved."); await load();
+      await api("POST", "/api/collections/users/confirm-password-reset", { token: S.resetToken, password, passwordConfirm: password });
+      history.replaceState(null, "", here()); S.view = "dash"; S.authTab = "login"; S.note = "Password saved. Log in with your new password."; render();
     } else if (kind === "brand") {
       const web = cleanUrl(d.get("website"));
       if (web === null) throw new Error("That website address doesn't look right. Try something like www.yourbrand.pk");
       const row = { name: d.get("name").trim(), website: web, types: d.getAll("types").join(" "), contact_name: d.get("contact_name").trim(), phone: d.get("phone").trim(), city: (d.get("city") || "").trim() };
-      if (S.brand) {
-        const r = await sb.from("partner_brands").update(row).eq("id", S.brand.id); if (r.error) throw r.error;
-        toast("Details saved.");
-      } else {
-        row.slug = slugify(d.get("slug") || row.name); row.agreed_terms_at = new Date().toISOString(); row.feed_url = web;
-        const r = await sb.from("partner_brands").insert(row); if (r.error) throw r.error;
+      if (S.brand) { await patch("brands", S.brand.id, row); toast("Details saved."); }
+      else {
+        Object.assign(row, { owner: S.user.id, slug: slugify(d.get("slug") || row.name), agreed_terms_at: new Date().toISOString(), feed_url: web });
+        await api("POST", "/api/collections/brands/records", row);
         toast("Thanks! Your brand is waiting for approval. Add your products now.");
       }
       S.view = "dash"; await load();
@@ -297,22 +327,19 @@ document.addEventListener("submit", async e => {
       const url = cleanUrl(d.get("feed_url")), perm = d.get("feed_permission") === "on", by = (d.get("feed_permission_by") || "").trim();
       if (url === null || (perm && !url)) throw new Error("Please enter your shop's website address, like www.yourbrand.pk");
       if (perm && by.length < 3) throw new Error("Please write your full name so we know who gave permission.");
-      const r = await sb.from("partner_brands").update({ feed_url: url, feed_permission: perm, feed_permission_by: perm ? by : null }).eq("id", S.brand.id);
-      if (r.error) throw r.error;
+      await patch("brands", S.brand.id, { feed_url: url, feed_permission: perm, feed_permission_by: perm ? by : "" });
       toast(perm ? "Saved. The Dhoondo team will switch the import on after a quick check." : "Automatic import is off."); await load();
     } else if (kind === "product") {
-      const price = Math.round(+d.get("price")), sale = d.get("sale_price") === "" ? null : Math.round(+d.get("sale_price"));
-      if (sale != null && sale >= price) throw new Error("The sale price should be lower than the normal price.");
+      const price = Math.round(+d.get("price")), sale = d.get("sale_price") === "" ? 0 : Math.round(+d.get("sale_price"));
+      if (sale && sale >= price) throw new Error("The sale price should be lower than the normal price.");
       const link = cleanUrl(d.get("product_url")); if (link === null) throw new Error("That product link doesn't look right. Copy it from your website's address bar.");
-      let image = d.get("image_url") || null; const file = d.get("photo");
-      if (file && file.size) {
-        const blob = await shrink(file), path = `${S.brand.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-        const up = await sb.storage.from("product-images").upload(path, blob, { contentType: "image/jpeg" }); if (up.error) throw up.error;
-        image = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
-      }
-      const row = { title: d.get("title").trim(), category: d.get("category"), price, sale_price: sale, image_url: image, product_url: link || null, tags: (d.get("tags") || "").trim(), in_stock: d.get("in_stock") === "on" };
-      const r = S.edit ? await sb.from("partner_products").update(row).eq("id", S.edit.id) : await sb.from("partner_products").insert({ ...row, brand_id: S.brand.id, source: "manual" });
-      if (r.error) throw r.error;
+      const body = new FormData();
+      Object.entries({ title: d.get("title").trim(), category: d.get("category"), price, sale_price: sale, product_url: link || "", tags: (d.get("tags") || "").trim(), in_stock: d.get("in_stock") === "on" })
+        .forEach(([k, v]) => body.append(k, String(v)));
+      const file = d.get("photo");
+      if (file && file.size) body.append("image", await shrink(file), "photo.jpg");
+      if (S.edit) await api("PATCH", `/api/collections/products/records/${S.edit.id}`, body);
+      else { body.append("brand", S.brand.id); await api("POST", "/api/collections/products/records", body); }
       toast(S.edit ? "Saved." : "Product added."); S.view = "dash"; S.edit = null; await load();
     }
   } catch (err) { toast(friendly(err)); }

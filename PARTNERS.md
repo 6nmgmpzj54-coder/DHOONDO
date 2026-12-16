@@ -4,38 +4,16 @@ Brands sign up at **partner.html**, add their own products (or let Dhoondo impor
 Shopify shop with their permission), and once an admin approves the brand, its products appear in
 the app's search next to everything else. It works like Foodpanda's partner portal.
 
-## Parts
+All brand data is stored on Dhoondo's own server in Pakistan. Setup and day-to-day steps: [server/README.md](server/README.md).
 
 | File | What it does |
 | --- | --- |
 | `partner.html`, `js/partner.js`, `css/partner.css` | The portal: sign up, brand details, products, import permission, admin list |
-| `js/config.js` | The Supabase address and public key (empty = portal says "coming soon") |
-| `js/partners.js` | Adds approved brands' products to the app (cached on the device) |
-| `supabase/schema.sql` | Database tables, security rules and the photo folder |
-| `scripts/import-feeds.mjs`, `.github/workflows/import-feeds.yml` | Daily import from brands' Shopify shops |
+| `js/config.js` | The server's address (empty = portal says "coming soon", app shows only examples) |
+| `js/partners.js` | Adds approved brands' products to the app (kept on the device for offline use) |
+| `server/` | The server: database tables and rules, nightly Shopify import, setup script |
 
-## One-time setup (free)
-
-1. Make a free account at https://supabase.com and create a project (region: closest to Pakistan, e.g. Mumbai or Singapore).
-2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, put your email in the last line
-   (remove the `--` in front of it) and press **Run**.
-3. **Authentication → URL Configuration**: set *Site URL* to
-   `https://6nmgmpzj54-coder.github.io/DHOONDO/partner.html` and add the same address under *Redirect URLs*.
-4. **Project Settings → API Keys**: copy the *Project URL* and the **publishable** key into `js/config.js`.
-   (Never put the *secret* key in the website.)
-5. For automatic imports: in GitHub, **Settings → Secrets and variables → Actions**, add
-   `SUPABASE_URL` (the project URL) and `SUPABASE_SECRET_KEY` (the secret key).
-
-## Day to day
-
-- A brand signs up → it shows in the **Dhoondo team** box at the bottom of partner.html when you log in with your admin email → **Approve**.
-- If the brand ticked the import permission, open its shop link to check it is really their website, then press **Start import**.
-  The import runs every night (3:30 am Pakistan time). To run it right away: GitHub → **Actions → Import brand products → Run workflow**.
-- Free Supabase projects pause after a week with no visits; any visit to the app or portal keeps it awake.
-
-## Rules built in
-
-- Brands can only see and change their own brand and products. They can't approve themselves or switch on their own import.
-- Shoppers only see approved brands and their visible products, never contact details.
-- Imports only run for brands that are approved, gave permission (name and date are recorded), and that an admin switched on.
-  Changing the shop address or taking permission back switches the import off.
+Rules built in: brands only see and change their own brand and products; they can't approve themselves
+or switch on their own import; shoppers never see contact details; imports only run for approved brands
+that gave permission (name and date recorded) and that an admin switched on. Changing the shop address
+or taking permission back switches the import off.
