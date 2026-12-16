@@ -1,5 +1,5 @@
-// Dhoondo's voice: cartoon sound effects (made with Web Audio, no sound files)
-// and speech (the browser's built-in text-to-speech). Browsers only allow sound
+// Dhoondo's voice: cartoon sound effects (made with Web Audio, no sound files),
+// recorded voice clips (audio/voice/) and, for anything else, the browser's built-in text-to-speech. Browsers only allow sound
 // after the person taps or types, so nothing plays until then.
 // While Dhoondo talks, <body> gets the class "dh-talking" and the mouth moves (style.css).
 "use strict";
@@ -129,20 +129,23 @@ const Voice = (() => {
   }
   document.addEventListener("visibilitychange", () => document.hidden ? stopMusic() : startMusic());
 
-  // Optional recorded clips for Dhoondo's fixed lines, in audio/voice/<name>.mp3.
-  // They sound the same on every device. Anything without a clip uses the browser's voice instead.
-  // No clips yet: the voice tools available here only made robotic-sounding recordings, so for now
-  // every line uses the device's most natural voice. Add file names here when natural recordings exist.
-  const CLIPS = [];
+  // Recorded clips for Dhoondu's lines, in audio/voice/<name>.mp3, so Dhoondu sounds the same,
+  // natural and cute, in every browser and on phones. Made with Kokoro (a free, open-source voice,
+  // Apache-2.0), raised a little in pitch. The speech bubble still shows the exact words
+  // (with numbers and names); lines without a clip use the device's own voice instead.
+  const CLIPS = ["dhoondo", "hi", "talk-again", "cart", "look-cart", "photo", "on-model", "installed", "found", "related", "not-here", "notfound", "look",
+    "sale-khaadi", "sale-limelight", "sale-outfitters", "sale-sapphire", "sale-stylo", "sale-breakout",
+    ..."abcdefghijklmnopqrstuvwxyz".split("").map(c => "letter-" + c)];
+  const PRELOAD = ["dhoondo", "hi", "cart", "found", "related", "notfound"];
   const clipData = {};
   function loadClip(name) {
     if (!clipData[name]) clipData[name] = fetch(`audio/voice/${name}.mp3?v=1`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(b => new Promise((ok, no) => audio().decodeAudioData(b, ok, no)));
     return clipData[name];
   }
-  function preloadClips() { if (audio()) CLIPS.forEach(n => loadClip(n).catch(() => {})); }
+  function preloadClips() { if (audio()) PRELOAD.forEach(n => loadClip(n).catch(() => {})); }
   let clipQueue = Promise.resolve(), clipSrc = null, clipGen = 0;
-  function playClip(name, done, queue) {
+  function playClip(name, done, queue, fallback) {
     const gen = queue ? clipGen : ++clipGen;
     if (!queue && clipSrc) { try { clipSrc.stop(); } catch (e) { /* already stopped */ } clipQueue = Promise.resolve(); }
     const run = () => loadClip(name).then(buf => new Promise(finish => {
@@ -152,7 +155,7 @@ const Voice = (() => {
       clipSrc = src; talking(true);
       src.onended = () => { if (clipSrc === src) { clipSrc = null; talking(false); } finish(); };
       src.start();
-    })).catch(() => {}).then(done);
+    })).then(done, () => { if (gen === clipGen && !muted && fallback) fallback(); else done(); });
     clipQueue = clipQueue.then(run);
   }
 
@@ -181,7 +184,11 @@ const Voice = (() => {
     const done = () => { if (!doneOnce) { doneOnce = true; if (opts.onend) opts.onend(); } };
     if (opts.bubble !== false) bubble(text);
     if (muted || !unlocked) { setTimeout(done, 600); return; }
-    if (opts.clip && audio() && CLIPS.includes(opts.clip)) { if (synth) synth.cancel(); playClip(opts.clip, done, opts.queue); return; }
+    if (opts.clip && audio() && CLIPS.includes(opts.clip)) { if (synth) synth.cancel(); playClip(opts.clip, done, opts.queue, () => speak(text, opts, done)); return; }
+    speak(text, opts, done);
+  }
+  // The device's own voice, for lines without a recording (or if a recording can't load).
+  function speak(text, opts, done) {
     if (!opts.queue && clipSrc) { try { clipSrc.stop(); } catch (e) { /* ignore */ } }
     if (!synth) { sfx("babble", Math.min(12, Math.ceil(text.length / 8))); talking(true, Math.min(1400, text.length * 60)); setTimeout(done, 1500); return; }
     if (!opts.queue) synth.cancel();
@@ -212,7 +219,7 @@ const Voice = (() => {
     return false;
   }
 
-  function stop() { if (synth) synth.cancel(); talking(false); }
+  function stop() { if (synth) synth.cancel(); clipGen++; if (clipSrc) { try { clipSrc.stop(); } catch (e) { /* ignore */ } clipSrc = null; } talking(false); }
 
   function setMuted(m) {
     muted = m;

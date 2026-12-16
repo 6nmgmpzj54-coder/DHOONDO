@@ -56,7 +56,7 @@ function addMyPhoto(pid, file) {
     c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     const old = myPhotos[pid]; myPhotos[pid] = c.toDataURL("image/jpeg", 0.82);
     if (!saveMyPhotos()) { old ? myPhotos[pid] = old : delete myPhotos[pid]; toast("This browser is out of space for photos. Remove some of your photos and try again."); return; }
-    Voice.sfx("pop"); Voice.say("Ooh, what a nice photo!"); toast("Photo added. It shows on this device only."); render();
+    Voice.sfx("pop"); Voice.say("Ooh, what a nice photo!", { clip: "photo" }); toast("Photo added. It shows on this device only."); render();
   };
   im.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that picture. Try another photo."); };
   im.src = url;
@@ -784,7 +784,7 @@ document.addEventListener("pointerdown", e => {
 });
 function render() {
   const r = route(), key = r.name + ":" + r.arg;
-  if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } if (r.name === "look" && lookById[r.arg]) Voice.say(`Ooh, ${lookById[r.arg].title}! I love this look.`); }
+  if (key !== lastRoute) { if (r.name === "product") { ui.size = ""; ui.qty = 1; } if (r.name === "look" && lookById[r.arg]) Voice.say(`Ooh, ${lookById[r.arg].title}! I love this look.`, { clip: "look" }); }
   $("view").innerHTML = views[r.name](r.arg);
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.name || (r.name === "orders" && a.dataset.nav === "profile")));
   bumpBadges();
@@ -820,10 +820,10 @@ function talkSearch() {
   const q = ui.q.trim(); if (!q) return;
   const r = search(q, ui), n = r.exact.length, k = new Set(r.exact.map(p => p.brand)).size, label = r.label || q;
   const fix = r.corrected ? `Did you mean ${r.corrected}? ` : "", bm = brandMatches(q);
-  if (q.length === 1 && bm.length) { Voice.sfx("found"); Voice.say(`Here are ${bm.length} ${bm.length === 1 ? "brand" : "brands"} starting with ${q.toUpperCase()}!`); }
+  if (q.length === 1 && bm.length) { Voice.sfx("found"); Voice.say(`Here are ${bm.length} ${bm.length === 1 ? "brand" : "brands"} starting with ${q.toUpperCase()}!`, { clip: /^[a-z]$/i.test(q) ? "letter-" + q.toLowerCase() : "" }); }
   else if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`, { clip: "found" }); }
   else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`, { clip: "related" }); }
-  else if (r.cats.length) { Voice.sfx("pop"); Voice.say(`I don't have ${label} here yet. Tap a brand to search their website!`); }
+  else if (r.cats.length) { Voice.sfx("pop"); Voice.say(`I don't have ${label} here yet. Tap a brand to search their website!`, { clip: "not-here" }); }
   else { Voice.sfx("sad"); Voice.say(`Oh no! I couldn't find ${label}. Try another word.`, { clip: "notfound" }); }
 }
 
@@ -866,7 +866,7 @@ document.addEventListener("click", e => {
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
-  else if (a === "pv") { ui.onModel = t.dataset.v === "model"; const box = document.querySelector(".pdp-pic"); box && box.classList.toggle("show-model", ui.onModel); document.querySelectorAll(".pv-tabs button").forEach(b => { const on = b.dataset.v === t.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); if (ui.onModel) Voice.say("Ta-da! How does it look?"); }
+  else if (a === "pv") { ui.onModel = t.dataset.v === "model"; const box = document.querySelector(".pdp-pic"); box && box.classList.toggle("show-model", ui.onModel); document.querySelectorAll(".pv-tabs button").forEach(b => { const on = b.dataset.v === t.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); if (ui.onModel) Voice.say("Ta-da! How does it look?", { clip: "on-model" }); }
   else if (a === "photo-del") { delete myPhotos[pid]; saveMyPhotos(); toast("Your photo was removed. The drawing is back."); render(); }
   else if (a === "install" && installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); }
   else if (a === "occ") { ui.occasion = t.dataset.occ; render(); }
@@ -880,7 +880,7 @@ document.addEventListener("click", e => {
     if (!ensureProfile()) return;
     const l = lookById[t.dataset.look], easy = l.products.filter(p => !SIZES[p.category]);
     Store.update(me => easy.forEach(p => { const ex = me.cart.find(c => c.pid === p.id && !c.size); ex ? ex.qty++ : me.cart.push({ pid: p.id, size: "", qty: 1 }); }));
-    Voice.sfx("cart"); Voice.say("Added the look to your cart!", { bubble: false });
+    Voice.sfx("cart"); Voice.say("Added the look to your cart!", { clip: "look-cart", bubble: false });
     toast(`Added ${easy.length} pieces to your cart.`, "#cart", "View cart"); bumpBadges(); render();
   }
   else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
@@ -1032,7 +1032,7 @@ function splash(done) {
 let installPrompt = null;
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (route().name === "profile") render(); });
-addEventListener("appinstalled", () => { installPrompt = null; toast("Dhoondo is installed! Find it on your home screen."); Voice.say("Yay! Now I live on your home screen!"); if (route().name === "profile") render(); });
+addEventListener("appinstalled", () => { installPrompt = null; toast("Dhoondo is installed! Find it on your home screen."); Voice.say("Yay! Now I live on your home screen!", { clip: "installed" }); if (route().name === "profile") render(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 function installHelp() {
   if (isInstalled()) return `<p class="muted">You're using the installed Dhoondo app. 🎉</p>`;
@@ -1052,7 +1052,7 @@ function greet(onDone) {
   Voice.sfx("jingle");
   show("Dhoondo!");
   Voice.say("Dhoondo!", { clip: "dhoondo", rate: 0.95, bubble: !sp, onend: () => show(line) });
-  Voice.say(line, { clip: "salam", queue: true, bubble: !sp, onend: onDone });
+  Voice.say(line, { clip: "hi", queue: true, bubble: !sp, onend: onDone });
 }
 Voice.onFirstTouch = greet;
 render();
