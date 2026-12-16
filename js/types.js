@@ -45,7 +45,7 @@ const PRODUCT_TYPES = {
     "toys|toy", "dolls|doll", "soft toys|teddy|plushie", "kids watch",
   ],
   Footwear: [
-    "khussa|khusa|jutti|jooti|mojari", "kolhapuri|kolapuri", "chappal|slippers|chappals", "peshawari chappal|peshawari|charsadda chappal|kaptaan chappal",
+    "shoes|footwear|joota|joote", "khussa|khusa|jutti|jooti|mojari", "kolhapuri|kolapuri", "chappal|slippers|chappals", "peshawari chappal|peshawari|charsadda chappal|kaptaan chappal",
     "sandals|sandal", "flats|flat shoes", "ballerinas|ballet flats", "heels|high heels", "block heels", "stilettos", "wedges",
     "kitten heels", "mules", "slides|flip flops|slippers", "sneakers|trainers|joggers|running shoes|sports shoes", "loafers", "moccasins",
     "oxfords|oxford shoes|formal shoes|dress shoes", "derby shoes", "brogues", "boots", "ankle boots", "long boots|knee high boots",

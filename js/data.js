@@ -467,7 +467,7 @@ const COLOURS = {
 Object.assign(SYNONYMS, {
   gray: "grey", kala: "black", kaala: "black", siyah: "black", safed: "white", safaid: "white", sufaid: "white", laal: "red", lal: "red",
   neela: "blue", nila: "blue", hara: "green", hari: "green", peela: "yellow", pila: "yellow", gulabi: "pink", bhoora: "brown", bhura: "brown",
-  surmai: "grey", sunehri: "gold", turtlenecks: "turtleneck", jumpers: "jumper", pullovers: "pullover",
+  surmai: "grey", warm: "winter", thanda: "winter", garam: "winter", sunehri: "gold", turtlenecks: "turtleneck", jumpers: "jumper", pullovers: "pullover",
 });
 
 // SAMPLE sales. Followers of a brand get a notification when it has a sale.
