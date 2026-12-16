@@ -83,6 +83,24 @@ const BRAND_TYPES = ["All", "Women", "Men", "Kids", "Designer", "Shoes", "Jewell
 const CAT_TYPE = { Women: "Women", Men: "Men", Kids: "Kids", Footwear: "Shoes", Jewellery: "Jewellery", Accessories: "Jewellery", Fragrance: "Beauty", Home: "Home" };
 const brandHas = (b, t) => t === "All" || b.types.split(" ").includes(t);
 const brandSearchLink = (b, q) => b.search + encodeURIComponent(q);
+// "Narrow it down": tap a colour, material, fit, sleeve length, occasion or price to add it to the search.
+function refinePanel(r) {
+  const secs = ui.category !== "All" ? [ui.category] : r.cats; if (!ui.q.trim() || !secs.length) return "";
+  const words = r.words || [], clothes = secs.some(c => ["Women", "Men", "Kids", "Footwear", "Bags", "Accessories"].includes(c));
+  const groups = [...(clothes || secs.includes("Jewellery") ? [{ group: "Colour", list: Object.keys(COLOURS).filter(c => clothes || c === "gold" || c === "silver") }] : []), ...REQUIREMENTS.filter(g => g.for.some(c => secs.includes(c)))];
+  const row = g => `<div class="rf-row"><span class="lbl">${g.group}</span><div class="rf-chips">${g.list.map(e => { const terms = e.split("|"), name = terms[0], on = terms.some(t => words.includes(normPhrases(t)));
+    return `<button type="button" class="chip small${on ? " on" : ""}" data-act="refine" data-w="${esc(name)}" aria-pressed="${on}">${esc(cap(name))}</button>`; }).join("")}</div></div>`;
+  const prices = `<div class="rf-row"><span class="lbl">Price</span><div class="rf-chips">${[2000, 3000, 5000, 10000, 15000].map(n => `<button type="button" class="chip small${ui.maxPrice === n ? " on" : ""}" data-act="refine-price" data-p="${n}">Under ${fmt(n)}</button>`).join("")}</div></div>`;
+  return `<details class="panel refine" open><summary>Narrow it down <span class="muted small">Tap what you want. You can also type it, like “black leather jacket slim fit under 15000”.</span></summary>${groups.map(row).join("")}${prices}</details>`;
+}
+function toggleRefine(w) {
+  const terms = (AGROUP[normPhrases(w)] || [normPhrases(w)]).sort((a, b) => b.length - a.length);
+  const has = terms.some(t => tokenize(priceLimits(ui.q).q).map(fixWord).includes(t)) || (isColour(w) && search(ui.q, ui).words?.includes(w));
+  let q = ui.q;
+  if (has) for (const t of terms) q = q.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "ig"), " ");
+  else q = q.trim() + " " + w;
+  doSearch(q.replace(/\s+/g, " ").trim());
+}
 function moreBrandSites(q, have, cats = []) {
   // A known kind of product: every brand that sells that section (e.g. all shoe brands for "khussa").
   if (!CAT_TYPE[ui.category] && cats.length) {
@@ -159,7 +177,7 @@ function monogram(b, size = "") {
 }
 
 /* ================= spelling + search ================= */
-const VOCAB = [...new Set([...items.flatMap(p => (p.words + " " + p.ctext).split(/[^a-z0-9-]+/)), ...SHADES, ...Object.keys(COLOURS), ...WORD_GROUPS.flat(), ...Object.values(PRODUCT_TYPES).flat().flatMap(e => e.toLowerCase().split(/[|\s]+/))].filter(w => w.length > 2 && !w.includes("'")))];
+const VOCAB = [...new Set([...items.flatMap(p => (p.words + " " + p.ctext).split(/[^a-z0-9-]+/)), ...SHADES, ...Object.keys(COLOURS), ...WORD_GROUPS.flat(), ...Object.values(PRODUCT_TYPES).flat().flatMap(e => e.toLowerCase().split(/[|\s]+/)), ...REQUIREMENTS.flatMap(g => g.list).flatMap(e => e.split(/[|\s]+/))].filter(w => w.length > 2 && !w.includes("'")))];
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -168,7 +186,7 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 function fixWord(w) {
-  if (TGROUP[w]) return w;
+  if (TGROUP[w] || AGROUP[w]) return w;
   if (SYNONYMS[w]) return SYNONYMS[w];
   if (VOCAB.includes(w) || w.length < 4) return w;
   const sing = w.replace(/e?s$/, "");
@@ -187,14 +205,20 @@ const GENDER = /^(men's|women's|girls'|boys'|kids)\s+|\s+for (men|women)$/g;
 const TYPES = Object.entries(PRODUCT_TYPES).flatMap(([cat, list]) => list.map(e => { const terms = [...new Set(e.split("|").map(t => normPhrases(t.trim()).replace(GENDER, "")))]; return { name: e.split("|")[0], cat, terms }; }));
 const TGROUP = {};
 TYPES.forEach(t => t.terms.forEach(w => { if (!isColour(w)) TGROUP[w] = [...new Set([...(TGROUP[w] || [w]), ...t.terms])]; }));
-// Longest names first, so "peshawari chappal" is read as one thing before "chappal".
-const MULTI = Object.keys(TGROUP).filter(w => w.includes(" ")).sort((a, b) => b.length - a.length);
+// Requirements (material, fit, sleeves, occasion...) from js/types.js, each with its other names.
+const AGROUP = {}, REQ_NAME = {};
+REQUIREMENTS.forEach(g => g.list.forEach(e => { const terms = e.split("|").map(t => normPhrases(t)); terms.forEach(w => { AGROUP[w] = [...new Set([...(AGROUP[w] || []), ...terms])]; REQ_NAME[w] = terms[0]; }); }));
+const isReq = w => isColour(w) || !!AGROUP[w];
+const known = w => !!(TGROUP[w] || AGROUP[w] || GROUP[w] || isColour(w));
+// Two-word names read as one thing ("peshawari chappal", "slim fit"), longest first. Names made of words that are
+// each known on their own ("leather jacket" = leather + jacket) are split, so each part can match on its own.
+const MULTI = [...new Set([...Object.keys(TGROUP), ...Object.keys(AGROUP)])].filter(w => w.includes(" ") && !w.split(" ").every(known)).sort((a, b) => b.length - a.length);
 const typesOf = w => TYPES.filter(t => t.terms.includes(w));
 // How many brands have an example of this kind of product in its own section (searched the same way as the search box).
 const typeCounts = {};
 const typeBrandCount = t => typeCounts[t.cat + t.name] ??= new Set(search(t.name, { category: CATEGORIES.includes(t.cat) ? t.cat : "All", brand: "", maxPrice: 1e9, saleOnly: false, sort: "trend" }).exact.map(p => p.brand)).size;
 // A colour word must be one of the product's colours (or in its name); any other word can be any word of its group.
-const matches = (p, w) => isColour(w) ? re(w).test(p.ctext) || re(w).test(p.name.toLowerCase()) : (TGROUP[w] || GROUP[w] || [w]).some(x => re(x).test(p.words));
+const matches = (p, w) => isColour(w) ? re(w).test(p.ctext) || re(w).test(p.name.toLowerCase()) : [...new Set([...(TGROUP[w] || []), ...(AGROUP[w] || []), ...(GROUP[w] || [w])])].some(x => re(x).test(p.words));
 // Split a search into words, keeping known two-word product names (like "maxi dress") together.
 function tokenize(q) {
   let s = " " + normPhrases(q).replace(/\b(men's|mens|man|gents)\b/g, "men").replace(/\b(women's|womens|woman|ladies)\b/g, "women").replace(/[^a-z0-9'\- ]/g, " ").replace(/\s+/g, " ") + " ";
@@ -208,39 +232,48 @@ function score(p, words) {
   return s;
 }
 // Little words like "for" or "with" are skipped, so "perfume for men" finds men's perfumes.
-const STOP_WORDS = new Set(["for", "the", "a", "an", "and", "with", "in", "of", "to", "on", "me", "my", "i", "want", "show", "some", "please", "any", "best", "new"]);
+// Everyday filler in a described search ("I need a nice black jacket for my brother") is skipped.
+const STOP_WORDS = new Set(["for", "the", "a", "an", "and", "with", "in", "of", "to", "on", "me", "my", "i", "want", "show", "some", "please", "any", "best", "new",
+  "need", "needs", "looking", "look", "find", "get", "buy", "search", "searching", "something", "thing", "things", "like", "that", "which", "is", "are", "it", "its",
+  "nice", "good", "beautiful", "pretty", "cute", "stylish", "latest", "trendy", "cheap", "affordable", "budget", "quality", "brand", "brands", "online", "pakistan",
+  "can", "you", "u", "pls", "plz", "chahiye", "chahye", "ka", "ki", "ke", "ko", "aur", "wala", "wali", "walay", "or", "also", "very", "really", "one", "ones", "piece", "item", "items",
+  "brother", "sister", "mother", "mom", "father", "dad", "husband", "wife", "friend", "son", "daughter", "myself", "gift"]);
+// "under 5000", "below 5k", "less than rs 3,000", "above 2000", "5000 se kam".
+function priceLimits(q) {
+  let max = Infinity, min = 0;
+  const num = (n, k) => parseFloat(n.replace(/,/g, "")) * (k ? 1000 : 1);
+  q = q.toLowerCase().replace(/\b(under|below|less than|upto|up to|within|max|maximum|not more than|budget|budget of)\s*(rs\.?|pkr)?\s*([\d,.]+)\s*(k|thousand|hazar)?\b/g, (m, a, r, n, k) => { max = num(n, k); return " "; })
+    .replace(/\b(rs\.?|pkr)?\s*([\d,.]+)\s*(k|thousand|hazar)?\s*(se kam|or less|and below|tak)\b/g, (m, r, n, k) => { max = num(n, k); return " "; })
+    .replace(/\b(above|over|more than|min|minimum|at least)\s*(rs\.?|pkr)?\s*([\d,.]+)\s*(k|thousand|hazar)?\b/g, (m, a, r, n, k) => { min = num(n, k); return " "; });
+  return { q, max, min };
+}
 function search(q, f) {
-  const raw = tokenize(q), words = raw.map(fixWord);
+  const lim = priceLimits(q), raw = tokenize(lim.q), words = raw.map(fixWord);
   // Only say "you typed..." for real spelling fixes, not for plurals like perfumes → perfume.
   const same = (w, f) => w === f || w === f + "s" || w === f + "es" || w.replace(/'s$/, "") === f;
   const corrected = raw.some((w, i) => !same(w, words[i])) ? words.join(" ") : null;
-  const pool = items.filter(p => (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= f.maxPrice && (!f.saleOnly || saleFor(p)));
+  const maxP = Math.min(f.maxPrice, lim.max), priceText = lim.max < Infinity ? ` under ${fmt(lim.max)}` : lim.min ? ` over ${fmt(lim.min)}` : "";
+  const pool = items.filter(p => (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= maxP && priceOf(p) >= lim.min && (!f.saleOnly || saleFor(p)));
   const sorter = f.sort === "low" ? (a, b) => priceOf(a) - priceOf(b) : f.sort === "high" ? (a, b) => priceOf(b) - priceOf(a)
     : f.sort === "trend" ? (a, b) => trend(b) - trend(a) : (a, b) => score(b, words) - score(a, words) || trend(b) - trend(a);
-  if (!words.length) return { exact: pool.sort(sorter), related: [], corrected: null, label: "", cats: [] };
+  if (!words.length) return { exact: pool.sort(sorter), related: [], close: [], corrected: null, label: priceText.trim(), cats: [], priceText };
   const typeWords = words.filter(w => TGROUP[w] && !isColour(w)), cats = [...new Set(typeWords.flatMap(w => typesOf(w).map(t => t.cat)))];
+  const label = words.join(" ") + priceText;
   // Every brand's products are searched together, so the results are one list across all brands.
   const exact = pool.filter(p => words.every(w => matches(p, w)));
+  // Close options: the same kind of product with some of the details, most details first.
+  const got = p => words.filter(w => matches(p, w)).length;
+  const close = pool.filter(p => !exact.includes(p) && (typeWords.length ? typeWords.every(w => matches(p, w)) : got(p) > 0))
+    .map(p => [p, got(p)]).sort((a, b) => b[1] - a[1] || score(b[0], words) - score(a[0], words) || trend(b[0]) - trend(a[0]));
+  const closeList = (typeWords.length ? close : close.filter(c => c[1] === close[0][1])).map(c => c[0]);
   let related = [], note = "";
   if (!exact.length) {
-    // Nothing in that colour: show the same kind of item in other colours.
-    const cols = words.filter(isColour), rest = words.filter(w => !isColour(w));
-    if (cols.length && rest.length) {
-      related = pool.filter(p => rest.every(w => matches(p, w)));
-      if (related.length) note = `No ${cols.join(" or ")} ones yet. Showing ${rest.join(" ")} in other colours.`;
-    }
-    // A known kind of product: show that kind (e.g. any cardigan), or none if Dhoondo has no example of it yet.
-    if (!related.length && typeWords.length) {
-      related = pool.filter(p => typeWords.every(w => matches(p, w)));
-      note = related.length ? `No exact match for “${words.join(" ")}”. Showing ${typeWords.join(" ")} from every brand.` : `No example ${words.join(" ")} in Dhoondo yet. Search it on every brand's website below.`;
-    }
-    // Otherwise the products that match the most words.
-    else if (!related.length) {
-      const hits = pool.map(p => [p, words.filter(w => matches(p, w)).length]), best = Math.max(0, ...hits.map(h => h[1]));
-      related = best ? hits.filter(h => h[1] === best).map(h => h[0]) : [];
-    }
+    related = closeList;
+    const missing = words.filter(w => related.length && !related.some(p => matches(p, w)));
+    note = related.length ? `Nothing matches all of “${label}” yet${missing.length ? ` (no ${missing.join(", ")})` : ""}. Showing the closest ${related.length}, best first.`
+      : typeWords.length ? `No example ${label} in Dhoondo yet. Search it on every brand's website below.` : "";
   }
-  return { exact: exact.sort(sorter), related: related.sort(sorter), corrected, note, cats, label: words.join(" ") };
+  return { exact: exact.sort(sorter), related, close: exact.length ? closeList : [], corrected, note, cats, label, priceText, words };
 }
 
 /* ================= trending (example popularity + this user's views) ================= */
@@ -422,16 +455,17 @@ const views = {
         <select id="f-sort" aria-label="Sort">${[["best", "Best match"], ["trend", "Trending"], ["low", "Price: low to high"], ["high", "Price: high to low"]].map(([v, t]) => `<option value="${v}"${ui.sort === v ? " selected" : ""}>${t}</option>`).join("")}</select>
       </div>
     </div>
+    ${refinePanel(r)}
     ${(() => { const bm = brandMatches(ui.q); return bm.length ? `<section class="panel brand-hits"><h2>Brands ${ui.q.trim().length === 1 ? `starting with “${esc(ui.q.trim().toUpperCase())}”` : `matching “${esc(ui.q.trim())}”`}</h2>${brandGroups(bm)}</section>` : ""; })()}
     ${r.corrected ? `<p class="fix">Showing results for <b>${esc(r.corrected)}</b> · you typed “${esc(ui.q.trim())}”</p>` : ""}
     <div class="found">
       <p>${!ui.q.trim() ? `<b>${shown.length}</b> products from <b>${brandsWith.length}</b> brands`
         : r.exact.length ? `<b>${shown.length}</b> result${shown.length === 1 ? "" : "s"} for “${esc(label)}” from <b>${brandsWith.length}</b> brand${brandsWith.length === 1 ? "" : "s"}`
-        : shown.length ? (r.note ? `${esc(r.note)} <b>${shown.length}</b> found.` : `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.`) : r.note ? esc(r.note) : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
+        : shown.length ? (r.note ? esc(r.note) : `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.`) : r.note ? esc(r.note) : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
-    ${!shown.length && brandMatches(ui.q).some(b => items.some(p => p.brand === b.id)) ? `<h2 class="sub-h">Products from these brands</h2>${grid(items.filter(p => brandMatches(ui.q).some(b => b.id === p.brand)))}` : shown.length ? grid(shown) : `${r.cats.length ? "" : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`}
-    ${ui.q.trim() ? moreBrandSites(label, brandsWith, r.cats) : ""}
+    ${!shown.length && brandMatches(ui.q).some(b => items.some(p => p.brand === b.id)) ? `<h2 class="sub-h">Products from these brands</h2>${grid(items.filter(p => brandMatches(ui.q).some(b => b.id === p.brand)))}` : shown.length ? grid(shown) + (r.close.length ? `<div class="sec-head"><h2>More options close to your search</h2></div><p class="muted">The same kind of product with some of what you described, closest first.</p>${grid(r.close.slice(0, 40))}` : "") : `${r.cats.length ? "" : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`}
+    ${ui.q.trim() ? moreBrandSites((r.words || []).join(" ") || label, brandsWith, r.cats) : ""}
     <p class="muted small all-link">Not sure what to search? <a href="#products">See every product A–Z</a></p>`;
   },
 
@@ -826,6 +860,8 @@ document.addEventListener("click", e => {
   else if (a === "bletter") { ui.bletter = t.dataset.l; render(); }
   else if (a === "cat") { ui.category = t.dataset.cat; doSearch(ui.q); }
   else if (a === "q") doSearch(t.dataset.q);
+  else if (a === "refine") toggleRefine(t.dataset.w);
+  else if (a === "refine-price") { ui.maxPrice = ui.maxPrice === +t.dataset.p ? 20000 : +t.dataset.p; render(); }
   else if (a === "qcat") { ui.category = t.dataset.cat; doSearch(t.dataset.q); }
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }

@@ -418,6 +418,17 @@ const PRODUCTS = [
   ["sapphire", "Women's Turtleneck Sweater", "Women", 4490, "turtleneck sweater jumper knit winter women black green"],
   ["ego", "Fitted Turtleneck Sweater", "Women", 3190, "turtleneck sweater jumper knit fitted winter women black white"],
   ["zellbury", "Women's Turtleneck Sweater", "Women", 2990, "turtleneck sweater jumper knit winter women beige brown"],
+  // Jackets in different materials, so specific searches like "black leather jacket" or "suede jacket" have examples.
+  ["outfitters", "Men's Leather Biker Jacket", "Men", 14990, "leather jacket biker zip lined full sleeves winter men black brown slim fit"],
+  ["charcoal", "Genuine Leather Jacket", "Men", 18990, "leather jacket genuine zip collar lined full sleeves winter men black brown regular fit"],
+  ["cambridge", "Suede Jacket", "Men", 12990, "suede jacket zip collar full sleeves winter men tan brown regular fit"],
+  ["breakout", "Faux Leather Jacket", "Men", 7990, "faux leather jacket pu biker zip full sleeves winter men black slim fit"],
+  ["diners", "Bomber Jacket", "Men", 6990, "bomber jacket zip pockets full sleeves winter men black olive navy regular fit"],
+  ["engine", "Men's Denim Jacket", "Men", 5490, "denim jacket buttons pockets full sleeves men blue black regular fit"],
+  ["ego", "Women's Faux Leather Jacket", "Women", 6490, "faux leather jacket pu biker zip full sleeves winter women black brown cropped"],
+  ["outfitters", "Women's Leather Jacket", "Women", 13990, "leather jacket biker zip lined full sleeves winter women black tan slim fit"],
+  ["generation", "Quilted Jacket", "Women", 5990, "quilted jacket zip pockets full sleeves winter women black maroon beige"],
+  ["beechtree", "Women's Denim Jacket", "Women", 4990, "denim jacket buttons pockets full sleeves women blue white oversized"],
 ];
 
 // Common misspellings and Urdu/English alternatives -> the word used in the catalogue
@@ -443,7 +454,7 @@ const WORD_GROUPS = [
 // Two-word names joined into one search word, so "turtle neck" never finds turtle necklaces.
 const PHRASES = [
   [/\b(turtle|polo|roll|mock|high)[\s-]+necks?\b/g, "turtleneck"],
-  [/\bt[\s-]+shirts?\b|\btee shirts?\b/g, "t-shirt"], [/\bsweat[\s-]+shirts?\b/g, "sweatshirt"], [/\bhand[\s-]+bags?\b/g, "bag"],
+  [/\bt[\s-]+shirts?\b|\btee shirts?\b/g, "t-shirt"], [/\bsweat[\s-]+shirts?\b/g, "sweatshirt"], [/\bhand[\s-]+bags?\b/g, "bag"], [/\b3\/4\b/g, "three quarter"],
 ];
 // Colours. A search for a main colour (left) also finds its shades (right), e.g. "blue" finds navy.
 const COLOURS = {

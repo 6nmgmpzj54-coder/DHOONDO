@@ -8,12 +8,14 @@ const PRODUCT_TYPES = {
     "3-piece suit|three piece|3 piece", "2-piece suit|two piece|2 piece", "kurta|kurti|kameez|qameez", "shalwar kameez|salwar kameez|shalwar suit",
     "kurta pajama", "formal suit|party wear|party dress", "bridal dress|bridal|wedding dress|dulhan dress", "lehenga|lehnga|lahnga", "sharara|gharara",
     "anarkali|anarkali frock", "maxi|maxi dress|long dress", "gown|ball gown|evening gown", "peshwas|pishwas", "angrakha", "saree|sari|sarhi",
-    "abaya|burqa|burka", "hijab|scarf|headscarf", "niqab", "dupatta|dupata|chunri|chunni", "shawl|chadar|chaddar|stole|wrap", "pashmina",
+    "abaya|burqa|burka", "hijab|scarf|headscarf", "niqab", "dupatta|dupata|chunri|chunni", "silk dupatta", "chiffon dupatta", "net dupatta", "organza dupatta", "printed dupatta", "shawl|chadar|chaddar|stole|wrap", "pashmina|pashmina shawl", "wool shawl", "embroidered shawl", "velvet shawl",
     "frock|dress", "tunic", "top|blouse", "t-shirt|tee|tshirt", "tank top|cami|camisole", "crop top", "shirt dress", "co-ord set|co ord|coord set|matching set",
     "jumpsuit|playsuit", "trousers|pants", "cigarette pants|cigarette trousers", "palazzo|plazo|palazzo pants", "culottes", "shalwar|salwar|shalwaar",
     "tights|leggings|jeggings", "churidar|churidar pajama", "capri|capris", "jeans|denim jeans", "skirt|long skirt|maxi skirt", "shorts",
     "sweater|jumper|pullover|knit", "turtleneck|turtle neck|polo neck|high neck", "cardigan|cardi", "sweatshirt", "hoodie|hoody", "jacket",
-    "denim jacket", "leather jacket", "puffer jacket|puffer|puffer coat", "coat|long coat|overcoat", "trench coat", "blazer", "waistcoat|vest",
+    "denim jacket", "leather jacket", "faux leather jacket|vegan leather jacket|pu leather jacket", "suede jacket", "biker jacket",
+    "bomber jacket|bomber", "quilted jacket", "fleece jacket|fleece", "shacket|shirt jacket", "gilet|sleeveless jacket|body warmer", "windbreaker",
+    "puffer jacket|puffer|puffer coat", "coat|long coat|overcoat", "trench coat", "blazer", "waistcoat|vest",
     "shrug|cape", "poncho", "kaftan|caftan", "nightwear|night suit|pajamas|pyjamas|sleepwear", "nightgown|nighty|nightie", "loungewear",
     "activewear|gym wear|sportswear", "sports bra", "yoga pants", "tracksuit|track suit", "swimsuit|swimwear|burkini", "lingerie|undergarments",
     "bra", "socks", "maternity wear|maternity dress", "velvet suit|velvet", "khaddar suit|khaddar|khadar", "karandi suit|karandi", "linen suit|linen",
@@ -26,7 +28,9 @@ const PRODUCT_TYPES = {
     "waistcoat|vest|ghaghra waistcoat|wasket", "jamawar", "achkan", "dress shirt|formal shirt|office shirt", "casual shirt", "polo shirt|polo",
     "t-shirt|tee|tshirt", "henley", "men's jeans|jeans", "chinos|chino pants", "trousers|pants|dress pants", "formal trousers",
     "cargo pants|cargos", "joggers|trackpants|track pants", "shorts", "men's sweater|sweater|jumper|pullover", "turtleneck|turtle neck|polo neck",
-    "cardigan", "sweatshirt", "hoodie|hoody", "jacket", "bomber jacket|bomber", "leather jacket", "puffer jacket|puffer", "suit|two piece suit|three piece suit",
+    "cardigan", "sweatshirt", "hoodie|hoody", "jacket", "bomber jacket|bomber", "leather jacket", "faux leather jacket|vegan leather jacket|pu leather jacket",
+    "suede jacket", "biker jacket", "varsity jacket", "denim jacket", "quilted jacket", "fleece jacket|fleece", "gilet|sleeveless jacket|body warmer",
+    "windbreaker", "shacket|shirt jacket", "denim shirt", "linen shirt", "flannel shirt", "puffer jacket|puffer", "suit|two piece suit|three piece suit",
     "blazer|sports coat", "coat|overcoat|long coat", "tuxedo", "tracksuit|track suit", "gym wear|activewear|sportswear", "undershirt|baniyan|banyan",
     "boxers|briefs|underwear", "nightwear|night suit|pajamas|pyjamas", "shawl|chadar|lohi", "socks", "tie|necktie", "bow tie",
     "cufflinks", "pocket square", "cap|baseball cap", "topi|prayer cap", "karakul cap|jinnah cap", "turban|pagri", "eid collection",
@@ -46,12 +50,13 @@ const PRODUCT_TYPES = {
     "kitten heels", "mules", "slides|flip flops|slippers", "sneakers|trainers|joggers|running shoes|sports shoes", "loafers", "moccasins",
     "oxfords|oxford shoes|formal shoes|dress shoes", "derby shoes", "brogues", "boots", "ankle boots", "long boots|knee high boots",
     "chelsea boots", "pumps", "court shoes", "platform shoes|platforms", "bridal shoes|wedding shoes|bridal khussa", "school shoes",
-    "men's sandals|sandals", "men's chappal|chappal", "walking shoes", "canvas shoes",
+    "men's sandals|sandals", "men's chappal|chappal", "walking shoes", "canvas shoes", "leather shoes", "leather sandals", "leather boots",
+    "suede shoes", "white sneakers", "slip-ons|slip ons", "football shoes|studs shoes", "hiking shoes",
   ],
   Bags: [
     "handbag|bag|purse", "tote bag|tote", "shoulder bag", "crossbody bag|cross body|sling bag", "clutch|evening clutch", "potli|potli bag",
     "backpack|rucksack", "laptop bag", "wallet|purse", "card holder", "travel bag|duffel bag|duffle", "luggage|suitcase|trolley bag",
-    "makeup pouch|pouch|cosmetic bag", "bucket bag", "mini bag", "beach bag", "diaper bag|baby bag", "gym bag",
+    "leather bag|leather handbag", "faux leather bag", "makeup pouch|pouch|cosmetic bag", "bucket bag", "mini bag", "beach bag", "diaper bag|baby bag", "gym bag",
   ],
   Jewellery: [
     "necklace|haar|har|neckless|necklace set", "choker", "pendant|locket", "chain", "earrings|jhumka|jhumki|bali|baliyan|studs|hoops",
@@ -63,7 +68,7 @@ const PRODUCT_TYPES = {
     "men's bracelet", "men's ring", "cufflinks",
   ],
   Accessories: [
-    "sunglasses|shades|chashma", "belt", "scarf|stole", "cap|hat", "gloves", "socks", "umbrella", "keychain|key ring",
+    "sunglasses|shades|chashma", "belt", "leather belt", "scarf|stole", "cap|hat", "gloves", "socks", "umbrella", "keychain|key ring",
     "phone cover|mobile cover|phone case", "hair band", "mask|face mask", "tie",
   ],
   Fragrance: [
@@ -92,3 +97,19 @@ const PRODUCT_TYPES = {
 };
 // Which kind of brand sells each section (matches the brand "types" in data.js).
 const TYPE_BRANDS = { Women: ["Women"], Men: ["Men"], Kids: ["Kids"], Footwear: ["Shoes"], Bags: ["Women", "Shoes"], Jewellery: ["Jewellery"], Accessories: ["Women", "Men", "Jewellery"], Fragrance: ["Beauty"], Beauty: ["Beauty"], Home: ["Home"] };
+
+// Specific requirements people add to a search, like "leather", "slim fit" or "full sleeves".
+// Shown as "Narrow it down" chips on search results, for the sections listed in "for".
+const REQUIREMENTS = [
+  { group: "Material", for: ["Women", "Men", "Kids", "Footwear", "Bags", "Accessories"], list: [
+    "leather|genuine leather|real leather|chamra", "faux leather|vegan leather|pu leather|artificial leather|rexine", "suede", "denim", "cotton|pure cotton",
+    "lawn", "cambric", "khaddar|khadar", "karandi", "linen", "wool|woollen|woolen", "merino", "cashmere", "fleece", "velvet|makhmal", "silk|resham",
+    "chiffon", "organza", "net", "georgette", "jacquard", "satin", "jersey", "corduroy", "canvas"] },
+  { group: "Fit", for: ["Women", "Men", "Kids"], list: ["slim fit|slim", "regular fit|regular", "relaxed fit|relaxed|loose", "oversized|baggy", "fitted|bodycon", "straight", "wide leg", "skinny", "cropped|crop"] },
+  { group: "Sleeves", for: ["Women", "Men", "Kids"], list: ["sleeveless", "half sleeves|short sleeves|half sleeve|short sleeve", "full sleeves|long sleeves|full sleeve|long sleeve", "three quarter sleeves|3/4 sleeves"] },
+  { group: "Details", for: ["Women", "Men", "Kids"], list: ["v-neck|v neck", "round neck|crew neck", "collar|collared", "hooded|with hood", "zip|zipper|zip up", "buttons|button down", "pockets", "lined|lining"] },
+  { group: "Pattern", for: ["Women", "Men", "Kids", "Bags", "Home"], list: ["plain|solid", "printed|print", "embroidered|kadhai", "striped|stripes", "checked|checks|plaid", "floral", "block print", "graphic", "quilted", "ribbed", "cable knit", "sequins|sequin|sitara", "embellished"] },
+  { group: "Shoe type", for: ["Footwear"], list: ["flat", "low heel", "high heel", "block heel", "lace up|laces", "slip on", "velcro", "waterproof", "comfortable|soft sole"] },
+  { group: "Occasion", for: ["Women", "Men", "Kids", "Footwear", "Bags", "Jewellery"], list: ["casual|everyday|daily wear", "formal|office", "party|party wear", "wedding|shaadi", "eid", "festive", "sports|gym|running", "travel"] },
+  { group: "Season", for: ["Women", "Men", "Kids", "Footwear"], list: ["winter|sardi|sardiyon", "summer|garmi|garmiyon", "mid-season|autumn|spring"] },
+];
