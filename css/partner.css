@@ -1,0 +1,43 @@
+/* Brand partner portal (partner.html). Builds on style.css. */
+.pt-main { max-width: 880px; margin: 0 auto; padding: 22px var(--gut-r) 60px var(--gut); display: grid; gap: 18px; }
+.pt-tag { font-weight: 600; font-size: .8rem; color: var(--muted); margin-left: 6px; }
+.partner-page .top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.pt-hero { background: var(--accent); color: var(--accent-ink); border-radius: var(--r); padding: 26px 22px; }
+.pt-hero h1 { margin: 0 0 8px; font-size: 1.7rem; line-height: 1.2; }
+.pt-hero p { margin: 0; opacity: .95; }
+.pt-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.pt-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 14px; }
+.pt-steps b { display: block; margin-bottom: 4px; }
+.pt-form { display: grid; gap: 12px; }
+.pt-form .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.pt-form label { display: grid; gap: 5px; font-weight: 700; font-size: .85rem; }
+.pt-form label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: .9rem; }
+.pt-form label.check input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.pt-form input:not([type=checkbox]):not([type=file]), .pt-form select, .pt-form textarea {
+  width: 100%; height: 42px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 12px; font: inherit; font-weight: 500; }
+.pt-form textarea { height: 80px; padding: 10px 12px; resize: vertical; }
+.pt-form input:focus, .pt-form select:focus, .pt-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pt-form .hint { font-weight: 500; color: var(--muted); font-size: .8rem; }
+.pt-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-types label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+.pt-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.pt-msg { padding: 12px 14px; border-radius: var(--r-sm); background: var(--accent-soft); font-size: .92rem; }
+.pt-msg.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.pt-msg.bad { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.pt-msg.good { background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.pt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pt-head h2 { margin: 0 !important; }
+.pt-list { display: grid; gap: 10px; }
+.pt-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px; }
+.pt-item img, .pt-item .ph { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+.pt-item .t { font-weight: 700; }
+.pt-item .s { color: var(--muted); font-size: .82rem; }
+.pt-item .a { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pt-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); margin-left: 6px; vertical-align: middle; }
+.pt-badge.pending { background: var(--warn-bg); color: var(--warn-ink); }
+.pt-badge.approved, .pt-badge.on { background: color-mix(in srgb, var(--good) 18%, var(--surface)); color: var(--good); }
+.pt-badge.rejected { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); color: var(--bad); }
+.pt-admin .pt-item { grid-template-columns: 1fr auto; }
+.pt-preview { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+@media (max-width: 560px) { .pt-item { grid-template-columns: 56px 1fr; } .pt-item .a { grid-column: 1 / -1; justify-content: flex-start; } .pt-admin .pt-item { grid-template-columns: 1fr; } }
+.pt-preview[hidden] { display: none; }

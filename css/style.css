@@ -729,3 +729,4 @@ body:has(#sale-pop:not([hidden])) :is(#buddy, #buddy-mute, #buddy-say) { opacity
 .pdots { display: flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted, #666); min-width: 0; }
 .pdots i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); }
 .pdots span { margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.footer-partner { display: inline-block; margin-top: 10px; font-weight: 700; color: var(--accent-strong); }
