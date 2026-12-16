@@ -83,7 +83,14 @@ const BRAND_TYPES = ["All", "Women", "Men", "Kids", "Designer", "Shoes", "Jewell
 const CAT_TYPE = { Women: "Women", Men: "Men", Kids: "Kids", Footwear: "Shoes", Jewellery: "Jewellery", Accessories: "Jewellery", Fragrance: "Beauty", Home: "Home" };
 const brandHas = (b, t) => t === "All" || b.types.split(" ").includes(t);
 const brandSearchLink = (b, q) => b.search + encodeURIComponent(q);
-function moreBrandSites(q, have) {
+function moreBrandSites(q, have, cats = []) {
+  // A known kind of product: every brand that sells that section (e.g. all shoe brands for "khussa").
+  if (!CAT_TYPE[ui.category] && cats.length) {
+    const kinds = [...new Set(cats.flatMap(c => TYPE_BRANDS[c] || []))], list = BRANDS.filter(b => !have.includes(b.id) && kinds.some(k => brandHas(b, k)));
+    if (!list.length) return "";
+    return `<section class="panel more-sites"><h2>Search “${esc(q)}” on ${have.length ? "more " : ""}brand websites</h2><p class="muted">${list.length} ${have.length ? "more " : ""}brands sell this. Each opens that brand's own website in a new tab.</p>
+    <div class="has-brands">${list.map(b => `<a class="bchip" href="${brandSearchLink(b, q)}" target="_blank" rel="noopener">${monogram(b, "xs")}${esc(b.name)}</a>`).join("")}</div></section>`;
+  }
   const t = CAT_TYPE[ui.category] || (/shoe|khussa|chappal|heel|sneaker|sandal/.test(q) ? "Shoes" : /perfume|fragrance|mist|attar|cologne|cream|serum|soap|shampoo/.test(q) ? "Beauty" : /cushion|towel|bedsheet|duvet|sofa|chair|table|curtain/.test(q) ? "Home" : /\bmen\b|mens|gents|shalwar kameez|waistcoat/.test(q) ? "Men" : /kids|baby|girl|boy/.test(q) ? "Kids" : "Women");
   const list = BRANDS.filter(b => !have.includes(b.id) && brandHas(b, t));
   if (!list.length) return "";
@@ -131,11 +138,19 @@ function productNameMatches(q) {
   const words = n => n.toLowerCase().split(/[^a-z0-9']+/);
   const starts = all.filter(x => words(x.name).some(w => w.startsWith(q)) || x.name.toLowerCase().startsWith(q));
   const has = q.length > 1 ? all.filter(x => !starts.includes(x) && hit(x.name.toLowerCase())) : [];
-  return [...starts, ...has];
+  // Every kind of product, even ones with no example yet, found by any of its names.
+  const seen = new Set(all.map(x => x.name.toLowerCase() + "|" + x.category)), tStarts = [], tHas = [];
+  for (const t of TYPES) {
+    const key = t.name.toLowerCase() + "|" + t.cat; if (seen.has(key)) continue;
+    const st = t.terms.some(w => words(w).some(x => x.startsWith(q)) || w.startsWith(nq)), hs = !st && q.length > 1 && t.terms.some(w => w.includes(nq));
+    if (st || hs) { seen.add(key); (st ? tStarts : tHas).push({ name: cap(t.name), category: t.cat, type: t }); }
+  }
+  return [...starts, ...tStarts, ...has, ...tHas];
 }
+const cap = s => s[0].toUpperCase() + s.slice(1);
 function productGroups(list) {
   const groups = {}; list.forEach(x => (groups[x.category] = groups[x.category] || []).push(x));
-  return CATEGORIES.filter(c => groups[c]).map(c => `<div class="bgroup"><h3>${esc(c)}</h3><div class="has-brands">${groups[c].map(x => `<button type="button" class="bchip pchip" data-sg-q="${esc(x.name)}">${esc(x.name)}${x.n > 1 ? `<span class="muted"> · ${x.n} brands</span>` : ""}</button>`).join("")}</div></div>`).join("");
+  return [...new Set([...SECTIONS, ...CATEGORIES])].filter(c => groups[c]).map(c => `<div class="bgroup"><h3>${esc(c)}</h3><div class="has-brands">${groups[c].map(x => `<button type="button" class="bchip pchip" data-sg-q="${esc(x.name)}">${esc(x.name)}${x.n > 1 ? `<span class="muted"> · ${x.n} brands</span>` : ""}</button>`).join("")}</div></div>`).join("");
 }
 function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); suggestFor = null; }
 function monogram(b, size = "") {
@@ -144,7 +159,7 @@ function monogram(b, size = "") {
 }
 
 /* ================= spelling + search ================= */
-const VOCAB = [...new Set([...items.flatMap(p => (p.words + " " + p.ctext).split(/[^a-z0-9-]+/)), ...SHADES, ...Object.keys(COLOURS), ...WORD_GROUPS.flat()].filter(w => w.length > 2))];
+const VOCAB = [...new Set([...items.flatMap(p => (p.words + " " + p.ctext).split(/[^a-z0-9-]+/)), ...SHADES, ...Object.keys(COLOURS), ...WORD_GROUPS.flat(), ...Object.values(PRODUCT_TYPES).flat().flatMap(e => e.toLowerCase().split(/[|\s]+/))].filter(w => w.length > 2 && !w.includes("'")))];
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -153,6 +168,7 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 function fixWord(w) {
+  if (TGROUP[w]) return w;
   if (SYNONYMS[w]) return SYNONYMS[w];
   if (VOCAB.includes(w) || w.length < 4) return w;
   const sing = w.replace(/e?s$/, "");
@@ -164,25 +180,45 @@ function fixWord(w) {
 const wordRe = {};
 const re = w => wordRe[w] || (wordRe[w] = new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(s|es)?(?![a-z0-9])"));
 const GROUP = {}; WORD_GROUPS.forEach(g => g.forEach(w => GROUP[w] = g));
+// Every kind of product people search for (js/types.js). A typed name finds products under any of its other names.
+const SECTIONS = ["Women", "Men", "Kids", "Footwear", "Bags", "Jewellery", "Accessories", "Fragrance", "Beauty", "Home"];
+// "men's kurta" and "kurta for men" are searched as "men" + "kurta", so they don't bring up women's kurtis.
+const GENDER = /^(men's|women's|girls'|boys'|kids)\s+|\s+for (men|women)$/g;
+const TYPES = Object.entries(PRODUCT_TYPES).flatMap(([cat, list]) => list.map(e => { const terms = [...new Set(e.split("|").map(t => normPhrases(t.trim()).replace(GENDER, "")))]; return { name: e.split("|")[0], cat, terms }; }));
+const TGROUP = {};
+TYPES.forEach(t => t.terms.forEach(w => { if (!isColour(w)) TGROUP[w] = [...new Set([...(TGROUP[w] || [w]), ...t.terms])]; }));
+// Longest names first, so "peshawari chappal" is read as one thing before "chappal".
+const MULTI = Object.keys(TGROUP).filter(w => w.includes(" ")).sort((a, b) => b.length - a.length);
+const typesOf = w => TYPES.filter(t => t.terms.includes(w));
+// How many brands have an example of this kind of product in its own section (searched the same way as the search box).
+const typeCounts = {};
+const typeBrandCount = t => typeCounts[t.cat + t.name] ??= new Set(search(t.name, { category: CATEGORIES.includes(t.cat) ? t.cat : "All", brand: "", maxPrice: 1e9, saleOnly: false, sort: "trend" }).exact.map(p => p.brand)).size;
 // A colour word must be one of the product's colours (or in its name); any other word can be any word of its group.
-const matches = (p, w) => isColour(w) ? re(w).test(p.ctext) || re(w).test(p.name.toLowerCase()) : (GROUP[w] || [w]).some(x => re(x).test(p.words));
+const matches = (p, w) => isColour(w) ? re(w).test(p.ctext) || re(w).test(p.name.toLowerCase()) : (TGROUP[w] || GROUP[w] || [w]).some(x => re(x).test(p.words));
+// Split a search into words, keeping known two-word product names (like "maxi dress") together.
+function tokenize(q) {
+  let s = " " + normPhrases(q).replace(/\b(men's|mens|man|gents)\b/g, "men").replace(/\b(women's|womens|woman|ladies)\b/g, "women").replace(/[^a-z0-9'\- ]/g, " ").replace(/\s+/g, " ") + " ";
+  for (const m of MULTI) if (s.includes(" " + m + " ")) s = s.split(" " + m + " ").join(" " + m.replace(/ /g, "\u0001") + " ");
+  return s.trim().split(" ").map(w => w.replace(/\u0001/g, " ")).filter(w => w && !STOP_WORDS.has(w));
+}
 function score(p, words) {
   const name = p.name.toLowerCase(); let s = 0;
-  for (const w of words) s += re(w).test(name) ? 3 : matches(p, w) ? 1 : 0;
+  for (const w of words) s += re(w).test(name) || (w.includes(" ") && w.split(" ").every(x => re(x).test(name))) ? 3 : matches(p, w) ? 1 : 0;
   if (words.length > 1 && re(words.join(" ")).test(name)) s += 4;
   return s;
 }
 // Little words like "for" or "with" are skipped, so "perfume for men" finds men's perfumes.
 const STOP_WORDS = new Set(["for", "the", "a", "an", "and", "with", "in", "of", "to", "on", "me", "my", "i", "want", "show", "some", "please", "any", "best", "new"]);
 function search(q, f) {
-  const raw = normPhrases(q).trim().split(/\s+/).filter(w => w && !STOP_WORDS.has(w)), words = raw.map(fixWord);
+  const raw = tokenize(q), words = raw.map(fixWord);
   // Only say "you typed..." for real spelling fixes, not for plurals like perfumes → perfume.
   const same = (w, f) => w === f || w === f + "s" || w === f + "es" || w.replace(/'s$/, "") === f;
   const corrected = raw.some((w, i) => !same(w, words[i])) ? words.join(" ") : null;
   const pool = items.filter(p => (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= f.maxPrice && (!f.saleOnly || saleFor(p)));
   const sorter = f.sort === "low" ? (a, b) => priceOf(a) - priceOf(b) : f.sort === "high" ? (a, b) => priceOf(b) - priceOf(a)
     : f.sort === "trend" ? (a, b) => trend(b) - trend(a) : (a, b) => score(b, words) - score(a, words) || trend(b) - trend(a);
-  if (!words.length) return { exact: pool.sort(sorter), related: [], corrected: null, label: "" };
+  if (!words.length) return { exact: pool.sort(sorter), related: [], corrected: null, label: "", cats: [] };
+  const typeWords = words.filter(w => TGROUP[w] && !isColour(w)), cats = [...new Set(typeWords.flatMap(w => typesOf(w).map(t => t.cat)))];
   // Every brand's products are searched together, so the results are one list across all brands.
   const exact = pool.filter(p => words.every(w => matches(p, w)));
   let related = [], note = "";
@@ -193,13 +229,18 @@ function search(q, f) {
       related = pool.filter(p => rest.every(w => matches(p, w)));
       if (related.length) note = `No ${cols.join(" or ")} ones yet. Showing ${rest.join(" ")} in other colours.`;
     }
+    // A known kind of product: show that kind (e.g. any cardigan), or none if Dhoondo has no example of it yet.
+    if (!related.length && typeWords.length) {
+      related = pool.filter(p => typeWords.every(w => matches(p, w)));
+      note = related.length ? `No exact match for “${words.join(" ")}”. Showing ${typeWords.join(" ")} from every brand.` : `No example ${words.join(" ")} in Dhoondo yet. Search it on every brand's website below.`;
+    }
     // Otherwise the products that match the most words.
-    if (!related.length) {
+    else if (!related.length) {
       const hits = pool.map(p => [p, words.filter(w => matches(p, w)).length]), best = Math.max(0, ...hits.map(h => h[1]));
       related = best ? hits.filter(h => h[1] === best).map(h => h[0]) : [];
     }
   }
-  return { exact: exact.sort(sorter), related: related.sort(sorter), corrected, note, label: words.join(" ") };
+  return { exact: exact.sort(sorter), related: related.sort(sorter), corrected, note, cats, label: words.join(" ") };
 }
 
 /* ================= trending (example popularity + this user's views) ================= */
@@ -276,7 +317,7 @@ function cartTotals(cart) {
 }
 
 /* ================= UI shell ================= */
-const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false, btype: "All", bletter: "" };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false, btype: "All", bletter: "", pcat: "All", pletter: "" };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -349,7 +390,7 @@ const views = {
     <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
     <div class="rail">${SALES.map(saleCard).join("")}</div>
 
-    <div class="sec-head"><h2>Shop by category</h2></div>
+    <div class="sec-head"><h2>Shop by category</h2><a href="#products">All products A–Z</a></div>
     <div class="cats">${CATEGORIES.slice(1).map(c => { const p = items.find(x => x.category === c); return `<button type="button" class="cat" data-act="cat" data-cat="${esc(c)}"><span class="cat-pic">${pic(p)}</span><span>${esc(c)}</span></button>`; }).join("")}</div>
 
     <div class="sec-head"><h2>${ICON.fire} Trending now</h2><a href="#trending">See all</a></div>
@@ -386,11 +427,12 @@ const views = {
     <div class="found">
       <p>${!ui.q.trim() ? `<b>${shown.length}</b> products from <b>${brandsWith.length}</b> brands`
         : r.exact.length ? `<b>${shown.length}</b> result${shown.length === 1 ? "" : "s"} for “${esc(label)}” from <b>${brandsWith.length}</b> brand${brandsWith.length === 1 ? "" : "s"}`
-        : shown.length ? (r.note ? `${esc(r.note)} <b>${shown.length}</b> found.` : `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.`) : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
+        : shown.length ? (r.note ? `${esc(r.note)} <b>${shown.length}</b> found.` : `No exact match for “${esc(label)}”. Showing <b>${shown.length}</b> related products.`) : r.note ? esc(r.note) : brandMatches(ui.q).length ? `` : `Nothing found for “${esc(label)}”.`}</p>
       ${ui.q.trim() && brandsWith.length ? `<div class="has-brands"><span class="muted">Available at:</span> ${brandsWith.map(id => `<a class="bchip" href="#brand-${id}">${monogram(brandById[id], "xs")}${esc(brandById[id].name)}</a>`).join("")}</div>` : ""}
     </div>
-    ${!shown.length && brandMatches(ui.q).some(b => items.some(p => p.brand === b.id)) ? `<h2 class="sub-h">Products from these brands</h2>${grid(items.filter(p => brandMatches(ui.q).some(b => b.id === p.brand)))}` : shown.length ? grid(shown) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}
-    ${ui.q.trim() ? moreBrandSites(label, brandsWith) : ""}`;
+    ${!shown.length && brandMatches(ui.q).some(b => items.some(p => p.brand === b.id)) ? `<h2 class="sub-h">Products from these brands</h2>${grid(items.filter(p => brandMatches(ui.q).some(b => b.id === p.brand)))}` : shown.length ? grid(shown) : `${r.cats.length ? "" : `<div class="empty with-buddy"><span class="empty-buddy">${mascot({ sad: true })}</span><div><b>Dhoondu couldn't find that.</b><br>Try a shorter search, another category or a higher price limit.</div></div>`}`}
+    ${ui.q.trim() ? moreBrandSites(label, brandsWith, r.cats) : ""}
+    <p class="muted small all-link">Not sure what to search? <a href="#products">See every product A–Z</a></p>`;
   },
 
   trending() {
@@ -407,6 +449,18 @@ const views = {
   sales() {
     return `<div class="sec-head"><h1>Sales on now</h1></div><div class="sale-grid">${SALES.map(saleCard).join("")}</div>
       <div class="sec-head"><h2>Everything on sale</h2></div>${grid(items.filter(saleFor).sort((a, b) => trend(b) - trend(a)))}`;
+  },
+
+  // Every kind of product people can search for, A to Z, by section. Tapping one searches all brands for it.
+  products() {
+    const all = TYPES.filter((t, i) => TYPES.findIndex(x => x.name === t.name && x.cat === t.cat) === i);
+    const letters = [...new Set(all.map(t => t.name[0].toUpperCase()))].sort();
+    const list = all.filter(t => (ui.pcat === "All" || t.cat === ui.pcat) && (!ui.pletter || t.name[0].toUpperCase() === ui.pletter)).sort((a, b) => a.name.localeCompare(b.name));
+    const groups = {}; list.forEach(t => (groups[t.cat] = groups[t.cat] || []).push(t));
+    return `<div class="sec-head"><h1>All products A–Z</h1></div><p class="muted">${all.length} kinds of products from all ${BRANDS.length} brands. Tap one to see it from every brand. Other names work too, like “jooti” for khussa or “kala” for black.</p>
+      <div class="chips" role="group" aria-label="Section">${["All", ...SECTIONS].map(c => `<button type="button" class="chip${ui.pcat === c ? " on" : ""}" data-act="pcat" data-c="${c}">${c === "All" ? "Everything" : c}</button>`).join("")}</div>
+      <div class="letters" role="group" aria-label="Products by first letter"><button type="button" class="${ui.pletter ? "" : "on"}" data-act="pletter" data-l="">All</button>${letters.map(l => `<button type="button" class="${ui.pletter === l ? "on" : ""}" data-act="pletter" data-l="${l}">${l}</button>`).join("")}</div>
+      ${SECTIONS.filter(c => groups[c]).map(c => `<section class="panel type-group"><h2>${esc(c)} <span class="muted">${groups[c].length}</span></h2><div class="has-brands">${groups[c].map(t => { const n = typeBrandCount(t); return `<button type="button" class="bchip pchip" data-act="qcat" data-q="${esc(t.name)}" data-cat="${CATEGORIES.includes(t.cat) ? t.cat : "All"}">${esc(cap(t.name))}${n ? `<span class="muted"> · ${n} brand${n === 1 ? "" : "s"}</span>` : ""}</button>`; }).join("")}</div></section>`).join("") || `<p class="muted">Nothing starts with that letter here.</p>`}`;
   },
 
   brands() {
@@ -735,6 +789,7 @@ function talkSearch() {
   if (q.length === 1 && bm.length) { Voice.sfx("found"); Voice.say(`Here are ${bm.length} ${bm.length === 1 ? "brand" : "brands"} starting with ${q.toUpperCase()}!`); }
   else if (n) { Voice.sfx("found"); Voice.say(`${fix}I found ${n} ${n === 1 ? "match" : "matches"} for ${label}, from ${k} ${k === 1 ? "brand" : "brands"}!`, { clip: "found" }); }
   else if (r.related.length) { Voice.sfx("pop"); Voice.say(`Hmm, no exact match for ${label}. But here are ${r.related.length} things you might like.`, { clip: "related" }); }
+  else if (r.cats.length) { Voice.sfx("pop"); Voice.say(`I don't have ${label} here yet. Tap a brand to search their website!`); }
   else { Voice.sfx("sad"); Voice.say(`Oh no! I couldn't find ${label}. Try another word.`, { clip: "notfound" }); }
 }
 
@@ -766,9 +821,12 @@ document.addEventListener("click", e => {
     render();
   }
   else if (a === "btype") { ui.btype = t.dataset.t; render(); }
+  else if (a === "pcat") { ui.pcat = t.dataset.c; render(); }
+  else if (a === "pletter") { ui.pletter = t.dataset.l; render(); }
   else if (a === "bletter") { ui.bletter = t.dataset.l; render(); }
   else if (a === "cat") { ui.category = t.dataset.cat; doSearch(ui.q); }
   else if (a === "q") doSearch(t.dataset.q);
+  else if (a === "qcat") { ui.category = t.dataset.cat; doSearch(t.dataset.q); }
   else if (a === "read") Store.update(me => { if (!me.read.includes(t.dataset.nid)) me.read.push(t.dataset.nid); });
   else if (a === "read-all") { Store.update(me => notifications().forEach(n => me.read.includes(n.id) || me.read.push(n.id))); render(); }
   else if (a === "alerts") enableBrowserAlerts();
