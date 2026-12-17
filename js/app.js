@@ -171,6 +171,11 @@ function productGroups(list) {
   return [...new Set([...SECTIONS, ...CATEGORIES])].filter(c => groups[c]).map(c => `<div class="bgroup"><h3>${esc(c)}</h3><div class="has-brands">${groups[c].map(x => `<button type="button" class="bchip pchip" data-sg-q="${esc(x.name)}">${esc(x.name)}${x.n > 1 ? `<span class="muted"> · ${x.n} brands</span>` : ""}</button>`).join("")}</div></div>`).join("");
 }
 function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); suggestFor = null; }
+// Opens the brand's sales assistant (its own bot if the brand set one up in the partner portal, otherwise Dhoondu's guide).
+function brandBotBtn(b, small) {
+  const own = b.partner && b.bot && b.bot.on !== false;
+  return `<button type="button" class="btn${small ? " small" : ""} bot-btn" data-act="brand-bot" data-brand="${b.id}">💬 ${own ? "Chat with " + esc(b.bot.name || b.name + " Assistant") : "Ask Dhoondu about " + esc(b.name)}</button>`;
+}
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return `<span class="mono ${size}" style="--h:${hue}">${esc(b.name.replace(/[^A-Za-z]/g, "").slice(0, 2))}</span>`;
@@ -416,7 +421,7 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondu's sale picks">${mascot()}</button></div>
+      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : me && (me.wishlist.length || Object.keys(me.views || {}).length) ? "I picked things for you! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Chat with Dhoondu for picks">${mascot()}</button></div>
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
 
@@ -512,7 +517,7 @@ const views = {
   brand(id) {
     const b = brandById[id]; if (!b) return views.notfound();
     const s = SALES.find(x => x.brand === id), list = items.filter(p => p.brand === id).sort((a, c) => trend(c) - trend(a));
-    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div>${followBtn(id)}</section>
+    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div><div class="brand-acts">${followBtn(id)}${brandBotBtn(b)}</div></section>
       ${s ? `<div class="banner">${s.title}: <b>${s.percent}% off</b> ${s.category ? s.category.toLowerCase() : "everything"} · ends in ${s.endsInDays} days</div>` : ""}
       <form class="bigsearch slim" data-form="brand-site" data-b="${b.id}" role="search"><span class="ico">${ICON.search}</span><input id="brand-site-q" type="search" placeholder="Search the ${esc(b.name)} website" aria-label="Search the ${esc(b.name)} website" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       ${list.length ? grid(list) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot()}</span><div><b>No example products from ${esc(b.name)} yet.</b><br>Search their website above, or <a href="https://${b.domain}" target="_blank" rel="noopener">visit ${esc(b.domain)}</a>.</div></div>`}`;
@@ -533,7 +538,7 @@ const views = {
         <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
           ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>
       <div class="pdp-info">
-        <a class="soldby" href="#brand-${b.id}">${monogram(b, "sm")}<span>Sold by <b>${esc(b.name)}</b></span></a>
+        <a class="soldby" href="#brand-${b.id}">${monogram(b, "sm")}<span>Sold by <b>${esc(b.name)}</b></span></a> ${brandBotBtn(b, true)}
         <h1>${esc(p.name)}</h1>
         <div class="pdp-price"><span class="price lg">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s><span class="saletag">${esc(s.title)} · ${s.percent}% off</span>` : ""}</div>
         <p class="muted">${esc(p.category)} · ${Math.round(baseViews(p) / 10)} people viewed this today (example)</p>
@@ -884,7 +889,8 @@ document.addEventListener("click", e => {
     toast(`Added ${easy.length} pieces to your cart.`, "#cart", "View cart"); bumpBadges(); render();
   }
   else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
-  else if (a === "buddy") { Voice.sfx("boing"); nextSale(); }
+  else if (a === "buddy") { Voice.sfx("boing"); Buddy.open(); }
+  else if (a === "brand-bot") { Voice.sfx("boing"); Buddy.open({ brand: t.dataset.brand }); }
   else if (a === "pay") { ui.checkout.pay = t.value; render(); }
   else if (a === "del") { ui.checkout.delivery = t.value; render(); }
   else if (a === "card-del") { Store.update(me => me.cards.splice(+t.dataset.i, 1)); ui.checkout.pay = ""; render(); }
