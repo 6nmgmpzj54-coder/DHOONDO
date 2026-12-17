@@ -1,0 +1,29 @@
+# Every night, refreshes popular brands' real products from their public Shopify product lists
+# (data/catalog.js). Switch a brand off in data/catalog-settings.json.
+name: Fetch brand catalogues
+on:
+  schedule:
+    - cron: "0 21 * * *"   # 2 am in Pakistan
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: fetch-catalogs
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-catalogs.mjs
+      - name: Save the new lists
+        run: |
+          git config user.name "dhoondo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/catalog.js data/catalog-report.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh brand catalogues"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1

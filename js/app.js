@@ -37,7 +37,7 @@ const CATEGORIES = ["All", ...new Set(items.map(p => p.category))];
 // The owner's picks (owner.html): products featured on the home page, and products hidden from shoppers.
 // Saved on this device for a preview; js/picks.js replaces them with the online list once there is a database.
 const PICKS_KEY = "dhoondo-owner-picks";
-const pickKey = p => p.partner ? "p-" + p.pkey : "b-" + p.id;
+const pickKey = p => p.partner ? "p-" + p.pkey : p.ckey ? "c-" + p.ckey : "b-" + p.id;
 const Picks = { featured: [], hidden: new Set() };
 function setPicks(o) { Picks.featured = Array.isArray(o?.featured) ? o.featured : []; Picks.hidden = new Set(Array.isArray(o?.hidden) ? o.hidden : []); }
 try { setPicks(JSON.parse(localStorage.getItem(PICKS_KEY))); } catch (e) { /* storage blocked */ }

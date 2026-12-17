@@ -1,0 +1,5 @@
+{
+  "_note": "Brands whose real products Dhoondo shows (from their public Shopify product list). Put a brand's id in \"off\" to stop showing it, e.g. if the brand asks. Then run the 'Fetch brand catalogues' action or wait for the nightly run.",
+  "off": [],
+  "maxPerBrand": 120
+}
