@@ -51,7 +51,7 @@
     <ul>
       <li>Brand names and logos belong to their owners.</li>
       <li>Brands marked <b>Dhoondo partner</b> have joined Dhoondo and list their own products.</li>
-      <li>Other brands <b>haven't joined Dhoondo and aren't linked with or endorsing us.</b> For them, Dhoondo shows example products, example prices and drawn or AI example pictures to help you search, and links to the brand's own website. The real products and prices are on the brand's website.</li>
+      <li>Other brands <b>haven't joined Dhoondo and aren't linked with or endorsing us.</b> For most of them, Dhoondo shows products, photos and prices from the brand's own public online shop, refreshed every night, and links to the brand's website to buy. A few show example products and pictures instead. The latest prices are always on the brand's website, and a brand can ask us to remove its products at any time.</li>
       <li>If you represent a brand and want its listing changed or removed, ${reach} and we'll do it.</li>
     </ul>
     <h2>Buying from a brand</h2>
