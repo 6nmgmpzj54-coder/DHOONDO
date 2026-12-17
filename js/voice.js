@@ -7,7 +7,9 @@
 const Voice = (() => {
   const KEY = "dhoondo-sound";
   let muted = false;
-  try { muted = localStorage.getItem(KEY) === "off"; } catch (e) { /* storage blocked */ }
+  // Sound is always on when the app opens (the person asked for this). Muting lasts only until the
+  // app is closed, so it is kept in sessionStorage, not localStorage. Old saved "off" settings are cleared.
+  try { localStorage.removeItem(KEY); muted = sessionStorage.getItem(KEY) === "off"; } catch (e) { /* storage blocked */ }
   let ctx = null, unlocked = false, spoke = false, talkTimer, bubbleTimer;
   const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
 
@@ -223,7 +225,7 @@ const Voice = (() => {
 
   function setMuted(m) {
     muted = m;
-    try { localStorage.setItem(KEY, m ? "off" : "on"); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem(KEY, m ? "off" : "on"); } catch (e) { /* ignore */ }
     if (m) { stop(); stopMusic(); } else startMusic();
     paintButton();
     if (typeof Voice.onChange === "function") Voice.onChange();

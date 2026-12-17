@@ -690,7 +690,7 @@ const views = {
           <label class="toggle" for="s-music"><input id="s-music" type="checkbox"${Voice.musicPref && !Voice.muted ? " checked" : ""}${Voice.muted ? " disabled" : ""}> Background music</label>
           <p class="lbl">Background melody</p>
           <div class="melodies" role="radiogroup" aria-label="Background melody">${Voice.melodies.map((n, i) => `<button type="button" class="chip${Voice.melody === i ? " on" : ""}" role="radio" aria-checked="${Voice.melody === i}" data-act="melody" data-i="${i}">${Voice.melody === i ? "♪ " : ""}${esc(n)}</button>`).join("")}</div>
-          <p class="muted small">${Voice.muted ? "All sound is off. Turn on Dhoondu's voice to hear music too." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
+          <p class="muted small">${Voice.muted ? "All sound is off until you close Dhoondo. It comes back on next time you open it." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
       </div>
     </div>
     <section class="panel" id="orders"><h2>Orders</h2>${me.orders.length ? me.orders.slice().reverse().map(o => `<a class="order-row" href="#order-${o.id}"><b>${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleDateString("en-PK")} · ${o.items.reduce((s, i) => s + i.qty, 0)} items</span><b>${fmt(o.total)}</b></a>`).join("") : `<p class="muted">No orders yet.</p>`}</section>
