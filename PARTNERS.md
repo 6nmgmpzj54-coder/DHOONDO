@@ -41,3 +41,11 @@ the app's search next to everything else. It works like Foodpanda's partner port
 - Shoppers only see approved brands and their visible products, never contact details.
 - Imports only run for brands that are approved, gave permission (name and date are recorded), and that an admin switched on.
   Changing the shop address or taking permission back switches the import off.
+
+## Brand sales assistants
+
+Each partner brand can switch on its own sales assistant in the portal ("Your sales assistant": name, greeting, "about the brand" text).
+In the app it appears as "Chat with <name>" on the brand page and product pages. It suggests that brand's products to each shopper from
+what they liked, saved, searched and bought before (all worked out on the shopper's device, no extra cost), shows the brand's sale and answers
+"about the brand" with the brand's own words. Brands that haven't joined get "Ask Dhoondu about <brand>" instead, so Dhoondo never speaks as a brand that hasn't agreed.
+If your Supabase project was set up before this, run `supabase/schema.sql` again in the SQL editor to add the assistant columns.

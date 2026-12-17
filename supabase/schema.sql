@@ -132,8 +132,14 @@ create policy "brand owner or admin manages products" on public.partner_products
   using (public.owns_brand(brand_id)) with check (public.owns_brand(brand_id));
 
 -- ---------- what the app shows (approved brands and their live products only, no contact details) ----------
+-- The brand's own sales assistant in the app (set up on the partner portal).
+alter table public.partner_brands add column if not exists bot_on boolean not null default true;
+alter table public.partner_brands add column if not exists bot_name text check (length(bot_name) <= 40);
+alter table public.partner_brands add column if not exists bot_greeting text check (length(bot_greeting) <= 200);
+alter table public.partner_brands add column if not exists bot_pitch text check (length(bot_pitch) <= 400);
+
 create or replace view public.catalog_brands as
-  select id, name, slug, website, types, logo_url, created_at
+  select id, name, slug, website, types, logo_url, created_at, bot_on, bot_name, bot_greeting, bot_pitch
   from public.partner_brands where status = 'approved';
 create or replace view public.catalog_products as
   select p.id, p.brand_id, b.slug as brand_slug, p.title, p.category, p.price, p.sale_price, p.tags,
