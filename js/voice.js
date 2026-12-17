@@ -133,7 +133,7 @@ const Voice = (() => {
 
   // Recorded clips for Dhoondu's lines, in audio/voice/<name>.mp3, so Dhoondu sounds the same,
   // natural and cute, in every browser and on phones. Made with Kokoro (a free, open-source voice,
-  // Apache-2.0), kept at its natural pitch (warmed up a little). The speech bubble still shows the exact words
+  // Apache-2.0), raised a little in pitch. The speech bubble still shows the exact words
   // (with numbers and names); lines without a clip use the device's own voice instead.
   const CLIPS = ["dhoondo", "hi", "talk-again", "cart", "look-cart", "photo", "on-model", "installed", "found", "related", "not-here", "notfound", "look",
     "sale-khaadi", "sale-limelight", "sale-outfitters", "sale-sapphire", "sale-stylo", "sale-breakout",
@@ -141,7 +141,7 @@ const Voice = (() => {
   const PRELOAD = ["dhoondo", "hi", "cart", "found", "related", "notfound"];
   const clipData = {};
   function loadClip(name) {
-    if (!clipData[name]) clipData[name] = fetch(`audio/voice/${name}.mp3?v=2`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    if (!clipData[name]) clipData[name] = fetch(`audio/voice/${name}.mp3?v=3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(b => new Promise((ok, no) => audio().decodeAudioData(b, ok, no)));
     return clipData[name];
   }
