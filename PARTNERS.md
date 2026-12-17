@@ -8,7 +8,9 @@ the app's search next to everything else. It works like Foodpanda's partner port
 
 | File | What it does |
 | --- | --- |
-| `partner.html`, `js/partner.js`, `css/partner.css` | The portal: sign up, brand details, products, import permission, admin list |
+| `partner.html`, `js/partner.js`, `css/partner.css` | The portal: sign up, brand details, products, import permission |
+| `owner.html`, `js/owner.js`, `css/owner.css` | The owner area: app numbers, brand approvals, start/stop imports, featured and hidden products |
+| `js/picks.js` | Applies the owner's featured and hidden products in the shopper app (table `site_picks`) |
 | `js/config.js` | The Supabase address and public key (empty = portal says "coming soon") |
 | `js/partners.js` | Adds approved brands' products to the app (cached on the device) |
 | `supabase/schema.sql` | Database tables, security rules and the photo folder |
@@ -28,7 +30,7 @@ the app's search next to everything else. It works like Foodpanda's partner port
 
 ## Day to day
 
-- A brand signs up → it shows in the **Dhoondo team** box at the bottom of partner.html when you log in with your admin email → **Approve**.
+- A brand signs up → it shows under **Brand requests** in owner.html when you log in with your admin email → **Approve**.
 - If the brand ticked the import permission, open its shop link to check it is really their website, then press **Start import**.
   The import runs every night (3:30 am Pakistan time). To run it right away: GitHub → **Actions → Import brand products → Run workflow**.
 - Free Supabase projects pause after a week with no visits; any visit to the app or portal keeps it awake.

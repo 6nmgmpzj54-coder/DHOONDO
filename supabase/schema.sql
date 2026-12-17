@@ -161,3 +161,21 @@ create policy "brand deletes own photos" on storage.objects for delete to authen
 -- ---------- make yourself the admin ----------
 -- Put the email you will log in to the partner portal with between the quotes, then run.
 -- insert into public.admin_emails (email) values ('you@example.com') on conflict do nothing;
+
+-- ---------- owner picks (owner.html) ----------
+-- Products the owner features on the home page or hides from shoppers. Everyone can read the list;
+-- only an admin can change it. product_key is "b-<number>" for built-in products, "p-<id>" for partner products.
+create table if not exists public.site_picks (
+  product_key text primary key,
+  featured boolean not null default false,
+  hidden boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_picks enable row level security;
+drop policy if exists "anyone reads picks" on public.site_picks;
+create policy "anyone reads picks" on public.site_picks for select to anon, authenticated using (true);
+drop policy if exists "admin changes picks" on public.site_picks;
+create policy "admin changes picks" on public.site_picks for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select on public.site_picks to anon, authenticated;
+grant insert, update, delete on public.site_picks to authenticated;

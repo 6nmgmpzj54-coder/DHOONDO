@@ -1,6 +1,6 @@
 // Dhoondo for brands (partner.html): brands sign up, add their own products, and can let
 // Dhoondo import their products automatically from their own online shop.
-// Admins (emails in the admin_emails table) also see a list of brands to approve.
+// The owner (emails in the admin_emails table) approves brands in the owner area, owner.html.
 "use strict";
 
 const CFG = window.DHOONDO_CONFIG || {};
@@ -14,7 +14,7 @@ const slugify = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-
 const cleanUrl = s => { s = (s || "").trim(); if (!s) return ""; if (!/^https?:\/\//i.test(s)) s = "https://" + s; try { return new URL(s).href; } catch (e) { return null; } };
 
 const app = $("#app");
-const S = { sb: null, user: null, brand: null, products: [], admin: false, allBrands: [], counts: {}, view: "dash", edit: null, authTab: "signup", note: "" };
+const S = { sb: null, user: null, brand: null, products: [], admin: false, view: "dash", edit: null, authTab: "signup", note: "" };
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -58,11 +58,6 @@ async function load() {
     const p = await sb.from("partner_products").select("*").eq("brand_id", S.brand.id).order("created_at", { ascending: false });
     S.products = p.data || [];
   } else S.products = [];
-  if (S.admin) {
-    const [all, pc] = await Promise.all([sb.from("partner_brands").select("*").order("created_at", { ascending: false }), sb.from("partner_products").select("brand_id")]);
-    S.allBrands = all.data || []; S.counts = {};
-    (pc.data || []).forEach(r => { S.counts[r.brand_id] = (S.counts[r.brand_id] || 0) + 1; });
-  }
   render();
 }
 
@@ -86,9 +81,10 @@ function intro() {
 function render() {
   if (S.view === "newpass" && S.user) return (app.innerHTML = newPassView());
   if (!S.user) return (app.innerHTML = intro() + authView());
+  if (S.admin && !S.brand) return (app.innerHTML = ownerLink());
   if (!S.brand || S.view === "brandform") return (app.innerHTML = (S.brand ? "" : intro()) + brandForm(S.brand));
   if (S.view === "product") return (app.innerHTML = productForm(S.edit));
-  app.innerHTML = dashboard() + (S.admin ? adminView() : "");
+  app.innerHTML = dashboard() + (S.admin ? ownerLink() : "");
 }
 
 function authView() {
@@ -193,19 +189,9 @@ function productForm(p) {
     </form></section>`;
 }
 
-function adminView() {
-  const rows = S.allBrands.map(b => `<div class="pt-item">
-      <div><div class="t">${esc(b.name)} <span class="pt-badge ${b.status}">${b.status}</span>${b.feed_enabled ? `<span class="pt-badge on">import on</span>` : ""}</div>
-        <div class="s">${esc(b.contact_name)} · ${esc(b.phone)} · ${esc(b.city)} · ${b.website ? `<a href="${esc(cleanUrl(b.website) || "#")}" target="_blank" rel="noopener">${esc(b.website)}</a>` : "no website"} · ${S.counts[b.id] || 0} products · joined ${when(b.created_at)}</div>
-        <div class="s">${b.feed_permission ? `Import permission from ${esc(b.feed_permission_by || "?")} on ${when(b.feed_permission_at)} for ${b.feed_url ? `<a href="${esc((cleanUrl(b.feed_url) || "").replace(/\/?$/, "/products.json"))}" target="_blank" rel="noopener">${esc(b.feed_url)}</a>` : "no address"}` : "No import permission"}${b.feed_last_run ? ` · last import ${when(b.feed_last_run)}: ${esc(b.feed_last_result)}` : ""}</div></div>
-      <div class="a">
-        ${b.status !== "approved" ? `<button class="btn small primary" data-act="status" data-v="approved" data-id="${b.id}">Approve</button>` : ""}
-        ${b.status !== "rejected" ? `<button class="btn small" data-act="status" data-v="rejected" data-id="${b.id}">${b.status === "approved" ? "Take offline" : "Reject"}</button>` : ""}
-        ${b.feed_permission && b.feed_url ? `<button class="btn small" data-act="feed" data-id="${b.id}">${b.feed_enabled ? "Stop import" : "Start import"}</button>` : ""}
-      </div></div>`).join("");
-  return `<section class="panel pt-admin"><h2>Dhoondo team: all brands (${S.allBrands.length})</h2>
-    <p class="muted small">Approve a brand to put its products in the app. Start an import only after you have opened the shop link and checked it's the brand's real website.</p>
-    <div class="pt-list">${rows || `<p class="muted">No brands have signed up yet.</p>`}</div></section>`;
+function ownerLink() {
+  return `<section class="panel"><h2>You're the Dhoondo owner</h2><p class="muted">Brand approvals, featured products and app numbers are in the owner area.</p>
+    <a class="btn primary" href="owner.html">Open the owner area</a></section>`;
 }
 
 /* ---------------- photos: shrink before upload ---------------- */
@@ -242,14 +228,6 @@ document.addEventListener("click", async e => {
     if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "Tap again to delete"; return; }
     const r = await sb.from("partner_products").delete().eq("id", id);
     if (r.error) return toast(friendly(r.error)); toast("Product deleted."); return load();
-  }
-  if (act === "status") {
-    const r = await sb.from("partner_brands").update({ status: t.dataset.v }).eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast(t.dataset.v === "approved" ? "Brand approved. Its products are now in the app." : "Brand is offline."); return load();
-  }
-  if (act === "feed") {
-    const b = S.allBrands.find(x => x.id === id), r = await sb.from("partner_brands").update({ feed_enabled: !b.feed_enabled }).eq("id", id);
-    if (r.error) return toast(friendly(r.error)); toast(b.feed_enabled ? "Import stopped." : "Import switched on. It runs once a day."); return load();
   }
 });
 

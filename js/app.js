@@ -34,6 +34,15 @@ const items = PRODUCTS.map(([brand, name, category, price, tags, img, url], id) 
   };
 });
 const CATEGORIES = ["All", ...new Set(items.map(p => p.category))];
+// The owner's picks (owner.html): products featured on the home page, and products hidden from shoppers.
+// Saved on this device for a preview; js/picks.js replaces them with the online list once there is a database.
+const PICKS_KEY = "dhoondo-owner-picks";
+const pickKey = p => p.partner ? "p-" + p.pkey : "b-" + p.id;
+const Picks = { featured: [], hidden: new Set() };
+function setPicks(o) { Picks.featured = Array.isArray(o?.featured) ? o.featured : []; Picks.hidden = new Set(Array.isArray(o?.hidden) ? o.hidden : []); }
+try { setPicks(JSON.parse(localStorage.getItem(PICKS_KEY))); } catch (e) { /* storage blocked */ }
+const isShown = p => !Picks.hidden.has(pickKey(p));
+const featuredProducts = () => Picks.featured.map(k => items.find(p => pickKey(p) === k)).filter(p => p && isShown(p));
 const fmt = n => "Rs " + Math.round(n).toLocaleString("en-PK");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -253,7 +262,7 @@ function search(q, f) {
   const same = (w, f) => w === f || w === f + "s" || w === f + "es" || w.replace(/'s$/, "") === f;
   const corrected = raw.some((w, i) => !same(w, words[i])) ? words.join(" ") : null;
   const maxP = Math.min(f.maxPrice, lim.max), priceText = lim.max < Infinity ? ` under ${fmt(lim.max)}` : lim.min ? ` over ${fmt(lim.min)}` : "";
-  const pool = items.filter(p => (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= maxP && priceOf(p) >= lim.min && (!f.saleOnly || saleFor(p)));
+  const pool = items.filter(p => isShown(p) && (f.category === "All" || p.category === f.category) && (!f.brand || p.brand === f.brand) && priceOf(p) <= maxP && priceOf(p) >= lim.min && (!f.saleOnly || saleFor(p)));
   const sorter = f.sort === "low" ? (a, b) => priceOf(a) - priceOf(b) : f.sort === "high" ? (a, b) => priceOf(b) - priceOf(a)
     : f.sort === "trend" ? (a, b) => trend(b) - trend(a) : (a, b) => score(b, words) - score(a, words) || trend(b) - trend(a);
   if (!words.length) return { exact: pool.sort(sorter), related: [], close: [], corrected: null, label: priceText.trim(), cats: [], priceText };
@@ -279,7 +288,7 @@ function search(q, f) {
 /* ================= trending (example popularity + this user's views) ================= */
 function baseViews(p) { return (p.id * 7919 + p.brand.length * 131) % 900 + 120; }
 function trend(p) { const me = Store.me(); const s = saleFor(p); return baseViews(p) * (s ? 1 + s.percent / 100 : 1) + ((me && me.views[p.id]) || 0) * 60; }
-function trendingProducts(n) { return [...items].sort((a, b) => trend(b) - trend(a)).slice(0, n); }
+function trendingProducts(n) { return items.filter(isShown).sort((a, b) => trend(b) - trend(a)).slice(0, n); }
 function trendingBrands() {
   const t = {}; items.forEach(p => t[p.brand] = (t[p.brand] || 0) + trend(p));
   const rows = Object.entries(t).sort((a, b) => b[1] - a[1]);
@@ -389,7 +398,7 @@ function productCard(p, i = 0) {
     </div>
   </article>`;
 }
-const grid = list => `<div class="pgrid anim">${list.map(productCard).join("")}</div>`;
+const grid = list => `<div class="pgrid anim">${list.filter(isShown).map(productCard).join("")}</div>`;
 
 const ICON = {
   style: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>',
@@ -419,6 +428,8 @@ const views = {
       <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Show Dhoondu's sale picks">${mascot()}</button></div>
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
     </section>
+
+    ${featuredProducts().length ? `<div class="sec-head"><h2>Dhoondo picks</h2></div>${grid(featuredProducts().slice(0, 8))}` : ""}
 
     <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
     <div class="rail">${SALES.map(saleCard).join("")}</div>
@@ -685,6 +696,7 @@ const views = {
         <section class="panel"><h2>Sale alerts</h2><p class="muted">Following ${me.following.length} brand${me.following.length === 1 ? "" : "s"}.</p><div class="follow-grid">${BRANDS.map(followChip).join("")}</div>
           ${me.browserAlerts ? `<p class="muted small">Phone and desktop alerts are on.</p>` : `<button class="btn" type="button" data-act="alerts">Turn on phone and desktop alerts</button>`}</section>
         <section class="panel get-app"><h2>Get the app</h2>${installHelp()}</section>
+        ${(() => { try { return localStorage.getItem("dhoondo-owner-device") === "1"; } catch (e) { return false; } })() ? `<section class="panel"><h2>Owner area</h2><p class="muted">Only shown on devices where the owner area has been opened. Shoppers don't see this.</p><a class="btn primary" href="owner.html">Open the owner area</a></section>` : ""}
         <section class="panel sound-set"><h2>Sound and music</h2>
           <label class="toggle" for="s-voice"><input id="s-voice" type="checkbox"${Voice.muted ? "" : " checked"}> Dhoondu's voice and sound effects</label>
           <label class="toggle" for="s-music"><input id="s-music" type="checkbox"${Voice.musicPref && !Voice.muted ? " checked" : ""}${Voice.muted ? " disabled" : ""}> Background music</label>

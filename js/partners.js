@@ -34,7 +34,7 @@
       const colours = typeof coloursOf === "function" ? coloursOf(id, p.title, p.category, tags) : [];
       items.push({
         id, brand, name: p.title, category: p.category, price, was: price < p.price ? p.price : 0, tags, img: p.image_url || "", url: p.product_url || "",
-        colours, partner: true, inStock: p.in_stock,
+        colours, partner: true, pkey: p.id, inStock: p.in_stock,
         words: normPhrases(p.title + " " + p.category + " " + tags + " " + brandById[brand].name),
         ctext: colours.flatMap(c => [c, ...Object.keys(COLOURS).filter(f => COLOURS[f].includes(c))]).join(" "),
       });
