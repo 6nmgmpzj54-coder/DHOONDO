@@ -1,4 +1,4 @@
-// Dhoondo app: search, product pages, trending, profiles, sale alerts, cart and demo checkout.
+// Dhoondo app: search, product pages, trending, profiles, sale alerts, cart, ordering from brands and the shop policies.
 "use strict";
 
 /* ================= data helpers ================= */
@@ -48,8 +48,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = id => document.getElementById(id);
 
-function saleFor(p) { return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null; }
-function priceOf(p) { const s = saleFor(p); return s ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
+// Partner brands send their real sale price (p.was is the price before the sale). Built-in brands have no sales:
+// Dhoondo doesn't make up sales for brands that haven't joined.
+function saleFor(p) {
+  if (p.was && p.was > p.price) return { brand: p.brand, title: "On sale", percent: Math.round((1 - p.price / p.was) * 100), real: true };
+  return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null;
+}
+const origOf = p => p.was && p.was > p.price ? p.was : p.price;
+function priceOf(p) { const s = saleFor(p); return s && !s.real ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
 // Your own photos: added on a product page, shrunk to a small JPEG and saved only in this browser.
 // For photos everyone sees, put the picture in images/products/ and add its path as the 6th value in data.js.
 const PHOTO_KEY = "dhoondo-photos";
@@ -308,8 +314,7 @@ function notifications() {
     id: "sale-" + s.brand, brand: s.brand, title: `${brandById[s.brand].name}: ${s.title}`,
     body: `${s.percent}% off ${s.category ? s.category.toLowerCase() : "everything"}. Ends in ${s.endsInDays} days.`, href: "#brand-" + s.brand, kind: "sale",
   }));
-  me.orders.slice().reverse().forEach(o => list.push({ id: "order-" + o.id, title: `Order ${o.id} confirmed`, body: `${o.items.length} item${o.items.length > 1 ? "s" : ""} · ${fmt(o.total)}. Paid by ${o.payment}.`, href: "#order-" + o.id, kind: "order" }));
-  if (!me.following.length) list.push({ id: "tip-follow", title: "Get sale alerts", body: "Follow your favourite brands and we'll tell you when they go on sale.", href: "#brands", kind: "tip" });
+  if (!me.following.length) list.push({ id: "tip-follow", title: "Get sale alerts", body: "Follow your favourite brands and we'll tell you when they share a sale on Dhoondo.", href: "#brands", kind: "tip" });
   return list;
 }
 const unread = () => { const me = Store.me(); return me ? notifications().filter(n => !me.read.includes(n.id)) : []; };
@@ -359,12 +364,12 @@ function flyToCart() {
 }
 function cartTotals(cart) {
   const sub = cart.reduce((s, c) => s + priceOf(items[c.pid]) * c.qty, 0);
-  const orig = cart.reduce((s, c) => s + items[c.pid].price * c.qty, 0);
+  const orig = cart.reduce((s, c) => s + origOf(items[c.pid]) * c.qty, 0);
   return { sub, saved: orig - sub };
 }
 
 /* ================= UI shell ================= */
-const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, checkout: { delivery: "standard", pay: "" }, confirmDel: null, onModel: false, btype: "All", bletter: "", pcat: "All", pletter: "" };
+const ui = { occasion: "All", q: "", category: "All", brand: "", maxPrice: 20000, sort: "best", saleOnly: false, size: "", qty: 1, confirmDel: null, onModel: false, btype: "All", bletter: "", pcat: "All", pletter: "" };
 
 function bumpBadges() {
   const me = Store.me(), n = unread().length, c = cartCount();
@@ -398,7 +403,7 @@ function productCard(p, i = 0) {
       <a class="pname" href="#product-${p.id}">${esc(p.name)}</a>
       ${p.colours.length ? `<span class="pdots" title="Colours: ${p.colours.join(", ")}">${p.colours.map(c => `<i style="background:${SWATCH[c] || c}"></i>`).join("")}<span>${p.colours.map(c => c[0].toUpperCase() + c.slice(1)).join(" · ")}</span></span>` : ""}
       <a class="plink" href="${shopLink(p)}" target="_blank" rel="noopener">View on ${esc(b.domain)} ↗</a>
-      <div class="prow"><span class="price">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s>` : ""}</div>
+      <div class="prow"><span class="price">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(origOf(p))}</s>` : ""}</div>
       <button class="btn small block" type="button" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button>
     </div>
   </article>`;
@@ -431,24 +436,24 @@ const views = {
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
       <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : me && (me.wishlist.length || Object.keys(me.views || {}).length) ? "I picked things for you! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Chat with Dhoondu for picks">${mascot()}</button></div>
-      <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${SALES.length}</b><span>sales live</span></div></div></div>
+      <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${typeof TYPES !== "undefined" ? new Set(TYPES.map(t => t.name)).size : CATEGORIES.length - 1}</b><span>kinds of product</span></div></div></div>
     </section>
 
     ${featuredProducts().length ? `<div class="sec-head"><h2>Dhoondo picks</h2></div>${grid(featuredProducts().slice(0, 8))}` : ""}
 
-    <div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
-    <div class="rail">${SALES.map(saleCard).join("")}</div>
+    ${SALES.length ? `<div class="sec-head"><h2>Sales on now</h2><a href="#sales">See all</a></div>
+    <div class="rail">${SALES.map(saleCard).join("")}</div>` : ""}
 
     <div class="sec-head"><h2>Shop by category</h2><a href="#products">All products A–Z</a></div>
     <div class="cats">${CATEGORIES.slice(1).map(c => { const p = items.find(x => x.category === c); return `<button type="button" class="cat" data-act="cat" data-cat="${esc(c)}"><span class="cat-pic">${pic(p)}</span><span>${esc(c)}</span></button>`; }).join("")}</div>
 
-    <div class="sec-head"><h2>${ICON.fire} Trending now</h2><a href="#trending">See all</a></div>
+    <div class="sec-head"><h2>${ICON.fire} Popular picks</h2><a href="#trending">See all</a></div>
     ${grid(trendingProducts(8))}
 
     <div class="two">
-      <section class="panel"><div class="sec-head tight"><h2>Trending brands</h2><a href="#trending">Full list</a></div>${brandBars(5)}</section>
+      <section class="panel"><div class="sec-head tight"><h2>Brands to explore</h2><a href="#brands">All brands</a></div>${brandBars(5)}</section>
       <section class="panel"><div class="sec-head tight"><h2>Get sale alerts</h2><a href="#brands">All brands</a></div>
-        <p class="muted">Follow brands and we'll notify you the moment they go on sale.</p>
+        <p class="muted">Follow brands and we'll tell you when they share a sale on Dhoondo.</p>
         <div class="follow-grid">${BRANDS.slice(0, 8).map(followChip).join("")}</div></section>
     </div>
     ${follow.length ? `<div class="sec-head"><h2>From brands you follow</h2></div>${grid(follow)}` : ""}`;
@@ -487,9 +492,9 @@ const views = {
 
   trending() {
     return `<div class="sec-head"><h1>${ICON.fire} Trending</h1></div>
-    <p class="muted">Ranked by how often products are viewed and bought, plus what you've been looking at. Example numbers.</p>
+    <p class="muted">A mix of Dhoondo's picks and what you've been looking at. Real shopper trends will show here once brands and shoppers are on Dhoondo.</p>
     <div class="two">
-      <section class="panel"><div class="sec-head tight"><h2>Top brands this week</h2></div>${brandBars(BRANDS.length)}</section>
+      <section class="panel"><div class="sec-head tight"><h2>Brands to explore</h2></div>${brandBars(BRANDS.length)}</section>
       <section class="panel"><div class="sec-head tight"><h2>Top 5 products</h2></div>
         <ol class="toplist">${trendingProducts(5).map((p, i) => `<li><span class="rank">${i + 1}</span><a class="tpic" href="#product-${p.id}">${pic(p)}</a><div><a href="#product-${p.id}" class="pname">${esc(p.name)}</a><span class="muted">${esc(brandById[p.brand].name)} · ${fmt(priceOf(p))}</span></div></li>`).join("")}</ol></section>
     </div>
@@ -497,8 +502,9 @@ const views = {
   },
 
   sales() {
-    return `<div class="sec-head"><h1>Sales on now</h1></div><div class="sale-grid">${SALES.map(saleCard).join("")}</div>
-      <div class="sec-head"><h2>Everything on sale</h2></div>${grid(items.filter(saleFor).sort((a, b) => trend(b) - trend(a)))}`;
+    const onSale = items.filter(p => isShown(p) && saleFor(p)).sort((a, b) => trend(b) - trend(a));
+    return `<div class="sec-head"><h1>Sales on now</h1></div>${SALES.length ? `<div class="sale-grid">${SALES.map(saleCard).join("")}</div>` : ""}
+      ${onSale.length ? `<div class="sec-head"><h2>Everything on sale</h2></div>${grid(onSale)}` : `<div class="empty with-buddy"><span class="empty-buddy">${mascot()}</span><div><b>No sales on Dhoondo yet.</b><br>When brands join Dhoondo and share their sales, they'll show here. Follow your favourite brands to hear first.</div></div>`}`;
   },
 
   // Every kind of product people can search for, A to Z, by section. Tapping one searches all brands for it.
@@ -529,6 +535,7 @@ const views = {
     const b = brandById[id]; if (!b) return views.notfound();
     const s = SALES.find(x => x.brand === id), list = items.filter(p => p.brand === id).sort((a, c) => trend(c) - trend(a));
     return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div><div class="brand-acts">${followBtn(id)}${brandBotBtn(b)}</div></section>
+      ${b.partner ? `<p class="partner-note"><span class="partner-tag">Dhoondo partner</span> ${esc(b.name)} lists its own products on Dhoondo.</p>` : `<p class="not-linked">${esc(b.name)} hasn't joined Dhoondo and isn't linked with or endorsing us. The products below are examples to help you search; check real products and prices on <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a>.</p>`}
       ${s ? `<div class="banner">${s.title}: <b>${s.percent}% off</b> ${s.category ? s.category.toLowerCase() : "everything"} · ends in ${s.endsInDays} days</div>` : ""}
       <form class="bigsearch slim" data-form="brand-site" data-b="${b.id}" role="search"><span class="ico">${ICON.search}</span><input id="brand-site-q" type="search" placeholder="Search the ${esc(b.name)} website" aria-label="Search the ${esc(b.name)} website" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       ${list.length ? grid(list) : `<div class="empty with-buddy"><span class="empty-buddy">${mascot()}</span><div><b>No example products from ${esc(b.name)} yet.</b><br>Search their website above, or <a href="https://${b.domain}" target="_blank" rel="noopener">visit ${esc(b.domain)}</a>.</div></div>`}`;
@@ -549,16 +556,17 @@ const views = {
         <div class="my-photo"><label class="btn small" for="photo-${p.id}">📷 ${myPhotos[p.id] ? "Change photo" : "Add your own photo"}</label><input id="photo-${p.id}" class="vh" type="file" accept="image/*" data-photo="${p.id}">
           ${myPhotos[p.id] ? `<button class="link" type="button" data-act="photo-del" data-pid="${p.id}">Remove my photo</button>` : ""}<span class="muted small">Saved on this device only.</span></div></div>
       <div class="pdp-info">
-        <a class="soldby" href="#brand-${b.id}">${monogram(b, "sm")}<span>Sold by <b>${esc(b.name)}</b></span></a> ${brandBotBtn(b, true)}
+        <a class="soldby" href="#brand-${b.id}">${monogram(b, "sm")}<span>From <b>${esc(b.name)}</b>${b.partner ? ` <span class="partner-tag">Dhoondo partner</span>` : ""}</span></a> ${brandBotBtn(b, true)}
         <h1>${esc(p.name)}</h1>
-        <div class="pdp-price"><span class="price lg">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(p.price)}</s><span class="saletag">${esc(s.title)} · ${s.percent}% off</span>` : ""}</div>
-        <p class="muted">${esc(p.category)} · ${Math.round(baseViews(p) / 10)} people viewed this today (example)</p>
+        <div class="pdp-price"><span class="price lg">${fmt(priceOf(p))}</span>${s ? `<s>${fmt(origOf(p))}</s><span class="saletag">${esc(s.title)} · ${s.percent}% off</span>` : ""}</div>
+        <p class="muted">${esc(p.category)}${p.partner ? "" : " · Example product and price"}</p>
         ${p.colours.length ? `<div class="opt"><span class="lbl">Colours</span><div class="swatches">${p.colours.map(c => `<span class="swatch"><i style="background:${SWATCH[c] || c}"></i>${c[0].toUpperCase() + c.slice(1)}</span>`).join("")}</div></div>` : ""}
         ${sizes ? `<div class="opt"><span class="lbl">Size</span><div class="sizes" role="group" aria-label="Size">${sizes.map(z => `<button type="button" class="size${ui.size === z ? " on" : ""}" data-act="size" data-size="${z}">${z}</button>`).join("")}</div></div>` : ""}
         <div class="opt"><span class="lbl">Quantity</span><div class="qty"><button type="button" data-act="pqty" data-d="-1" aria-label="Less">−</button><span>${ui.qty}</span><button type="button" data-act="pqty" data-d="1" aria-label="More">+</button></div></div>
-        <div class="buy"><button class="btn primary lg" type="button" data-act="add-pdp" data-pid="${p.id}">Add to cart</button><button class="btn dark lg" type="button" data-act="buy-now" data-pid="${p.id}">Buy now</button>
+        <div class="buy"><button class="btn primary lg" type="button" data-act="add-pdp" data-pid="${p.id}">Add to cart</button><a class="btn dark lg" href="${shopLink(p)}" target="_blank" rel="noopener" data-act="buy-site" data-pid="${p.id}">Buy on ${esc(b.name)}'s website ↗</a>
           <button class="btn icon${wished ? " on" : ""}" type="button" data-act="wish" data-pid="${p.id}" aria-label="Wishlist" aria-pressed="${!!wished}">${ICON.heart}</button></div>
-        <ul class="perks"><li>Delivery in 3–5 working days across Pakistan</li><li>Free delivery on orders over Rs 3,000</li><li>Pay by card, JazzCash, Easypaisa or cash on delivery</li><li>7-day exchange through ${esc(b.name)}</li></ul>
+        <p class="brand-terms">${ICON.lock} You buy from ${esc(b.name)} directly. Price, stock, delivery, payment and returns are set by ${esc(b.name)}: check them on their website before you pay. <a href="#returns">How buying works</a></p>
+        ${b.partner ? "" : `<p class="not-linked">${esc(b.name)} hasn't joined Dhoondo and isn't linked with us. This is an example product to help you search; the real one may differ.</p>`}
         <div class="real-links"><span class="lbl">See the real product</span>
           <div class="rl-row"><a class="btn dark" href="${shopLink(p)}" target="_blank" rel="noopener">${p.url ? "Open this product" : "View it"} on ${esc(b.domain)} ↗</a><a class="btn" href="${photosLink(p)}" target="_blank" rel="noopener">📷 Real photos ↗</a></div>
           <p class="muted small">${p.url ? `Opens this product's page on ${esc(b.name)}'s own website.` : `Opens ${esc(b.name)}'s own website search for “${esc(searchWords(p))}”, so you see their real matching products, photos and prices.`} ${myPhotos[p.id] ? "The picture above is your own photo." : p.img ? "" : "The pictures here are drawings and example AI model photos, not the exact product."}</p></div>
@@ -624,63 +632,46 @@ const views = {
   cart() {
     const me = Store.me(), cart = me ? me.cart : [];
     if (!cart.length) return `<div class="sec-head"><h1>Cart</h1></div><div class="empty"><b>Your cart is empty.</b> <a href="#search">Find something you like</a>.</div>`;
-    const { sub, saved } = cartTotals(cart), ship = sub >= 3000 ? 0 : 250;
+    const { sub, saved } = cartTotals(cart);
     const byBrand = {}; cart.forEach((c, i) => (byBrand[items[c.pid].brand] = byBrand[items[c.pid].brand] || []).push([c, i]));
     return `<div class="sec-head"><h1>Cart</h1><span class="muted">${cartCount()} items from ${Object.keys(byBrand).length} brand${Object.keys(byBrand).length > 1 ? "s" : ""}</span></div>
-    <div class="checkout-grid"><div class="stack">${Object.entries(byBrand).map(([bid, rows]) => `<section class="panel"><div class="soldby">${monogram(brandById[bid], "sm")}<span>Shipped by <b>${esc(brandById[bid].name)}</b></span></div>
+    <div class="checkout-grid"><div class="stack">${Object.entries(byBrand).map(([bid, rows]) => `<section class="panel"><div class="soldby">${monogram(brandById[bid], "sm")}<span>From <b>${esc(brandById[bid].name)}</b></span></div>
       ${rows.map(([c, i]) => { const p = items[c.pid]; return `<div class="line"><a class="lpic" href="#product-${p.id}">${pic(p)}</a><div class="lmain"><a class="pname" href="#product-${p.id}">${esc(p.name)}</a><span class="muted">${c.size ? "Size " + esc(c.size) + " · " : ""}${fmt(priceOf(p))} each</span>
         <div class="qty sm"><button type="button" data-act="cqty" data-i="${i}" data-d="-1" aria-label="Less">−</button><span>${c.qty}</span><button type="button" data-act="cqty" data-i="${i}" data-d="1" aria-label="More">+</button></div></div>
         <div class="lend"><b>${fmt(priceOf(p) * c.qty)}</b><button class="link" type="button" data-act="cdel" data-i="${i}">Remove</button></div></div>`; }).join("")}</section>`).join("")}</div>
-      <aside class="panel summary">${summaryRows(sub, saved, ship)}<a class="btn primary lg block" href="#checkout">Checkout</a><p class="muted small">${ICON.lock} Secure demo checkout. No real payment is taken.</p></aside></div>`;
+      <aside class="panel summary">${summaryRows(sub, saved)}<a class="btn primary lg block" href="#checkout">Order from the brands</a><p class="muted small">${ICON.lock} Dhoondo doesn't take payments. You order and pay each brand directly.</p></aside></div>`;
   },
 
+  // Ordering: Dhoondo doesn't sell or take payments yet. Each brand's items are ordered from the brand itself,
+  // on its own website, or on WhatsApp for partner brands that gave an order number. Each order request is kept
+  // in the shopper's profile and, once Dhoondo's database is set up (js/orders.js), saved there for the brand too.
   checkout() {
     const me = Store.me(); if (!me || !me.cart.length) return views.cart();
-    const { sub, saved } = cartTotals(me.cart), ship = ui.checkout.delivery === "express" ? 450 : sub >= 3000 ? 0 : 250;
-    if (!ui.checkout.pay) ui.checkout.pay = me.cards.length ? "card-0" : "new";
-    const payOpt = (v, title, sub2) => `<label class="payopt${ui.checkout.pay === v ? " on" : ""}"><input type="radio" name="pay" value="${v}"${ui.checkout.pay === v ? " checked" : ""} data-act="pay"><span><b>${title}</b><span class="muted">${sub2}</span></span></label>`;
-    return `<div class="sec-head"><h1>Checkout</h1></div>
-    <p class="demo-note">${ICON.lock} Demo checkout: no money is charged and no card details leave this page. Use the test card <b>4242 4242 4242 4242</b>. Please don't enter a real card.</p>
-    <form class="checkout-grid" data-form="checkout" novalidate><div class="stack">
-      <section class="panel"><h2>1. Delivery address</h2><div class="fgrid">
-        <label for="c-name">Full name<input id="c-name" required value="${esc(me.guest ? "" : me.name)}" autocomplete="name"></label>
-        <label for="c-phone">Mobile number<input id="c-phone" required value="${esc(me.phone)}" placeholder="03XX XXXXXXX" inputmode="tel" autocomplete="tel"></label>
-        <label for="c-city">City<input id="c-city" required value="${esc(me.city)}" placeholder="Lahore" autocomplete="address-level2"></label>
-        <label class="wide" for="c-address">Address<input id="c-address" required value="${esc(me.address)}" placeholder="House, street, area" autocomplete="street-address"></label>
-      </div></section>
-      <section class="panel"><h2>2. Delivery speed</h2><div class="payopts">
-        <label class="payopt${ui.checkout.delivery === "standard" ? " on" : ""}"><input type="radio" name="del" value="standard"${ui.checkout.delivery === "standard" ? " checked" : ""} data-act="del"><span><b>Standard · 3–5 days</b><span class="muted">${sub >= 3000 ? "Free" : "Rs 250 (free over Rs 3,000)"}</span></span></label>
-        <label class="payopt${ui.checkout.delivery === "express" ? " on" : ""}"><input type="radio" name="del" value="express"${ui.checkout.delivery === "express" ? " checked" : ""} data-act="del"><span><b>Express · 1–2 days</b><span class="muted">Rs 450</span></span></label></div></section>
-      <section class="panel"><h2>3. Payment</h2><div class="payopts">
-        ${me.cards.map((c, i) => payOpt("card-" + i, `${c.brand} •••• ${c.last4}`, `Expires ${c.exp} · ${esc(c.name)}`)).join("")}
-        ${payOpt("new", "New debit or credit card", "Visa, Mastercard, UnionPay")}
-        ${payOpt("wallet", "JazzCash or Easypaisa", "Pay from your mobile wallet")}
-        ${payOpt("cod", "Cash on delivery", "Pay when your order arrives")}
-      </div>
-      ${ui.checkout.pay === "new" ? `<div class="card-form">
-        <div class="card-visual"><span class="chip-gold"></span><span id="cv-num">•••• •••• •••• ••••</span><span class="cv-row"><span id="cv-name">YOUR NAME</span><span id="cv-exp">MM/YY</span></span><span id="cv-brand" class="cv-brand"></span></div>
-        <div class="fgrid">
-          <label class="wide" for="cc-num">Card number<input id="cc-num" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" maxlength="23"></label>
-          <label class="wide" for="cc-name">Name on card<input id="cc-name" autocomplete="off" placeholder="As printed on the card"></label>
-          <label for="cc-exp">Expiry<input id="cc-exp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5"></label>
-          <label for="cc-cvc">CVC<input id="cc-cvc" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4"></label>
-          <label class="toggle wide" for="cc-save"><input id="cc-save" type="checkbox" checked> Save this card to my profile (only the last 4 digits are kept)</label>
-        </div></div>` : ui.checkout.pay === "wallet" ? `<div class="fgrid"><label class="wide" for="w-num">Wallet mobile number<input id="w-num" inputmode="tel" placeholder="03XX XXXXXXX" value="${esc(me.phone)}"></label></div>` : ""}
-      <p class="err" id="pay-err" role="alert"></p></section>
-    </div>
-    <aside class="panel summary">${summaryRows(sub, saved, ship)}<button class="btn primary lg block" type="submit" id="place">Place order · ${fmt(sub + ship)}</button><p class="muted small">By placing this demo order nothing is sent to any brand.</p></aside></form>`;
+    const byBrand = {}; me.cart.forEach((c, i) => (byBrand[items[c.pid].brand] = byBrand[items[c.pid].brand] || []).push([c, i]));
+    return `<div class="sec-head"><h1>Order from the brands</h1></div>
+    <p class="demo-note">${ICON.lock} Dhoondo helps you find things; you buy from each brand directly. Price, stock, delivery charges, payment and returns are set by the brand, so check them before you pay.</p>
+    <div class="stack">${Object.entries(byBrand).map(([bid, rows]) => { const b = brandById[bid], sub = rows.reduce((t, [c]) => t + priceOf(items[c.pid]) * c.qty, 0);
+      return `<section class="panel order-brand"><div class="soldby">${monogram(b, "sm")}<span>From <b>${esc(b.name)}</b>${b.partner ? ` <span class="partner-tag">Dhoondo partner</span>` : ""}</span></div>
+      ${rows.map(([c]) => { const p = items[c.pid]; return `<div class="line"><a class="lpic" href="#product-${p.id}">${pic(p)}</a><div class="lmain"><a class="pname" href="#product-${p.id}">${esc(p.name)}</a><span class="muted">${c.size ? "Size " + esc(c.size) + " · " : ""}${c.qty} × ${fmt(priceOf(p))}${p.partner ? "" : " (example price)"}</span></div>
+        <div class="lend"><a class="btn small" href="${shopLink(p)}" target="_blank" rel="noopener" data-act="order-site" data-b="${bid}">${p.url ? "Buy" : "Find it"} on ${esc(b.domain)} ↗</a></div></div>`; }).join("")}
+      <div class="order-acts">${b.orderWhatsapp ? `<a class="btn wa" href="${waLink(b, rows)}" target="_blank" rel="noopener" data-act="order-wa" data-b="${bid}">Order all on WhatsApp ↗</a>` : ""}
+        <button class="btn" type="button" data-act="brand-done" data-b="${bid}">I've ordered these, clear them</button><span class="muted small">About ${fmt(sub)} before delivery</span></div>
+      ${b.partner ? "" : `<p class="not-linked small">${esc(b.name)} hasn't joined Dhoondo and isn't linked with us, so this opens their website search. The exact item and price there may differ.</p>`}</section>`; }).join("")}</div>`;
   },
 
   order(id) {
     const me = Store.me(), o = me && me.orders.find(x => x.id === id); if (!o) return views.notfound();
-    const fresh = Date.now() - o.date < 8000;
-    return `<section class="success${fresh ? " fresh" : ""}"><span class="tick">${ICON.check}</span><h1>${fresh ? "Order placed!" : "Order " + esc(o.id)}</h1>
-      <p class="muted">Order <b>${esc(o.id)}</b> · ${new Date(o.date).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })} · ${esc(o.payment)}</p></section>
-    <div class="checkout-grid"><section class="panel"><h2>Order status</h2>
-      <ol class="timeline"><li class="done"><b>Order placed</b><span class="muted">We've got your order.</span></li><li class="done"><b>Payment ${o.payment === "Cash on delivery" ? "due on delivery" : "confirmed (demo)"}</b><span class="muted">${esc(o.payment)}</span></li>
-      <li><b>Packed by ${esc([...new Set(o.items.map(i => brandById[items[i.pid].brand].name))].join(", "))}</b><span class="muted">In a real store the brand updates this step.</span></li><li><b>Out for delivery</b><span class="muted">${esc(o.address)}</span></li></ol></section>
-    <aside class="panel summary">${o.items.map(i => `<div class="sline"><span>${i.qty} × ${esc(items[i.pid].name)}${i.size ? " (" + esc(i.size) + ")" : ""}</span><b>${fmt(i.price * i.qty)}</b></div>`).join("")}
-      <div class="sline"><span>Delivery</span><b>${o.ship ? fmt(o.ship) : "Free"}</b></div><div class="sline total"><span>Total</span><b>${fmt(o.total)}</b></div><a class="btn block" href="#home">Keep shopping</a></aside></div>`;
+    const when = new Date(o.date).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" });
+    const rows = o.items.filter(i => items[i.pid]).map(i => `<div class="sline"><span>${i.qty} × ${esc(items[i.pid].name)}${i.size ? " (" + esc(i.size) + ")" : ""}</span><b>${fmt(i.price * i.qty)}</b></div>`).join("");
+    if (!o.channel) return `<section class="success"><h1>Order ${esc(o.id)}</h1><p class="muted">${when}</p></section>
+      <p class="demo-note">This was a practice order from Dhoondo's preview. No real order was sent to any brand and no money was charged.</p>
+      <aside class="panel summary">${rows}<a class="btn block" href="#home">Keep shopping</a></aside>`;
+    const b = brandById[o.brand] || { name: o.brandName || "the brand", domain: "" };
+    return `<section class="success"><h1>Order request ${esc(o.id)}</h1><p class="muted">${when} · ${o.channel === "whatsapp" ? "Sent to " + esc(b.name) + " on WhatsApp" : "Opened on " + esc(b.domain || b.name)}</p></section>
+    <div class="checkout-grid"><section class="panel"><h2>What happens next</h2>
+      <p>${o.channel === "whatsapp" ? `${esc(b.name)} replies to you on WhatsApp to confirm the price, delivery and payment.` : `You finish the order and payment on ${esc(b.name)}'s website. ${esc(b.name)} sends you their own confirmation.`}</p>
+      <p class="muted">Questions about delivery, payment or returns go to ${esc(b.name)}. If something went wrong with Dhoondo itself, <a href="#contact">contact us</a>.</p></section>
+    <aside class="panel summary">${rows}<div class="sline total"><span>About</span><b>${fmt(o.total)}</b></div><p class="muted small">Delivery charges are added by the brand.</p><a class="btn block" href="#home">Keep shopping</a></aside></div>`;
   },
 
   profile() {
@@ -697,7 +688,6 @@ const views = {
         <label class="wide" for="p-address">Delivery address<input id="p-address" value="${esc(me.address)}" autocomplete="street-address"></label></div>
         <button class="btn primary" type="submit">Save details</button></form>
       <div class="stack">
-        <section class="panel"><h2>Saved cards</h2>${me.cards.length ? me.cards.map((c, i) => `<div class="saved-card"><span><b>${c.brand} •••• ${c.last4}</b><span class="muted">Expires ${c.exp}</span></span><button class="link" type="button" data-act="card-del" data-i="${i}">Remove</button></div>`).join("") : `<p class="muted">No saved cards. You can save one at checkout.</p>`}</section>
         <section class="panel"><h2>Sale alerts</h2><p class="muted">Following ${me.following.length} brand${me.following.length === 1 ? "" : "s"}.</p><div class="follow-grid">${BRANDS.map(followChip).join("")}</div>
           ${me.browserAlerts ? `<p class="muted small">Phone and desktop alerts are on.</p>` : `<button class="btn" type="button" data-act="alerts">Turn on phone and desktop alerts</button>`}</section>
         <section class="panel get-app"><h2>Get the app</h2>${installHelp()}</section>
@@ -710,10 +700,10 @@ const views = {
           <p class="muted small">${Voice.muted ? "All sound is off until you close Dhoondo. It comes back on next time you open it." : "Tap a melody to hear it. Your choice is saved on this device."}</p></section>
       </div>
     </div>
-    <section class="panel" id="orders"><h2>Orders</h2>${me.orders.length ? me.orders.slice().reverse().map(o => `<a class="order-row" href="#order-${o.id}"><b>${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleDateString("en-PK")} · ${o.items.reduce((s, i) => s + i.qty, 0)} items</span><b>${fmt(o.total)}</b></a>`).join("") : `<p class="muted">No orders yet.</p>`}</section>
+    <section class="panel" id="orders"><h2>Orders</h2>${me.orders.length ? me.orders.slice().reverse().map(o => `<a class="order-row" href="#order-${o.id}"><b>${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleDateString("en-PK")} · ${o.channel ? esc((brandById[o.brand] || {}).name || o.brandName || "") + (o.channel === "whatsapp" ? " · WhatsApp" : " · brand website") : "practice order"} · ${o.items.reduce((s, i) => s + i.qty, 0)} items</span><b>${fmt(o.total)}</b></a>`).join("") : `<p class="muted">No orders yet. When you order from a brand through Dhoondo, it's listed here.</p>`}</section>
     <section class="panel"><h2>Profiles on this device</h2><div class="profiles">${others.map(p => `<button class="prof" type="button" data-act="switch" data-id="${p.id}"><span class="av" style="background:${p.color}">${esc(p.name.slice(0, 1).toUpperCase())}</span>${esc(p.name)}</button>`).join("")}
       <button class="prof add" type="button" data-act="new-profile">+ Add profile</button></div>
-      ${ui.confirmDel === me.id ? `<div class="confirm">Delete ${esc(me.name)}'s profile, cart, orders and saved cards from this device? <button class="btn danger small" type="button" data-act="del-yes">Delete</button> <button class="btn small" type="button" data-act="del-no">Cancel</button></div>`
+      ${ui.confirmDel === me.id ? `<div class="confirm">Delete ${esc(me.name)}'s profile, cart and orders from this device? <button class="btn danger small" type="button" data-act="del-yes">Delete</button> <button class="btn small" type="button" data-act="del-no">Cancel</button></div>`
         : `<button class="link danger" type="button" data-act="del-profile">Delete this profile</button>`}</section>`;
   },
 
@@ -749,7 +739,7 @@ function saleCard(s) {
   return `<a class="sale" href="#brand-${b.id}"><span class="sale-pic">${pic(sample)}</span><span class="sale-body">${monogram(b, "sm")}<b>${esc(b.name)}</b><span class="sale-pct">${s.percent}% OFF</span><span>${esc(s.title)}${s.category ? " · " + esc(s.category) : ""}</span><span class="muted small">Ends in ${s.endsInDays} days</span></span></a>`;
 }
 function brandBars(n) {
-  return `<ol class="bars">${trendingBrands().slice(0, n).map(({ b, pct, change }, i) => `<li><span class="rank">${i + 1}</span><a href="#brand-${b.id}" class="bname">${monogram(b, "xs")}${esc(b.name)}</a><span class="bar"><span style="width:${Math.round(pct * 100)}%"></span></span><span class="chg ${change >= 0 ? "up" : "down"}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}%</span></li>`).join("")}</ol>`;
+  return `<ol class="bars">${trendingBrands().slice(0, n).map(({ b }, i) => `<li><span class="rank">${i + 1}</span><a href="#brand-${b.id}" class="bname">${monogram(b, "xs")}${esc(b.name)}</a><span class="muted small">${esc(b.types.split(" ").slice(0, 3).join(" · "))}</span></li>`).join("")}</ol>`;
 }
 function followBtn(id) {
   const me = Store.me(), on = me && me.following.includes(id);
@@ -759,9 +749,28 @@ function followChip(b) {
   const me = Store.me(), on = me && me.following.includes(b.id);
   return `<button class="fchip${on ? " on" : ""}" type="button" data-act="follow" data-brand="${b.id}" aria-pressed="${!!on}">${monogram(b, "xs")}${esc(b.name)}${on ? " ✓" : ""}</button>`;
 }
-function summaryRows(sub, saved, ship) {
-  return `<h2>Order summary</h2><div class="sline"><span>Subtotal</span><b>${fmt(sub)}</b></div>${saved ? `<div class="sline save"><span>Sale savings</span><b>−${fmt(saved)}</b></div>` : ""}
-    <div class="sline"><span>Delivery</span><b>${ship ? fmt(ship) : "Free"}</b></div><div class="sline total"><span>Total</span><b>${fmt(sub + ship)}</b></div>`;
+function summaryRows(sub, saved) {
+  return `<h2>Order summary</h2><div class="sline"><span>Items</span><b>${fmt(sub + saved)}</b></div>${saved ? `<div class="sline save"><span>Sale savings</span><b>−${fmt(saved)}</b></div>` : ""}
+    <div class="sline"><span>Delivery</span><b>Set by each brand</b></div><div class="sline total"><span>About</span><b>${fmt(sub)}</b></div>`;
+}
+// A WhatsApp message to the brand listing this brand's items from the cart. The shopper sends it themselves.
+function waLink(b, rows) {
+  const me = Store.me() || {}, lines = rows.map(([c], i) => { const p = items[c.pid]; return `${i + 1}. ${p.name}${c.size ? " (size " + c.size + ")" : ""} × ${c.qty}${p.url ? " " + p.url : ""}`; });
+  const text = [`Assalam o Alaikum ${b.name}! I found these on Dhoondo and would like to order:`, ...lines, "",
+    me.name && !me.guest ? `Name: ${me.name}` : "", me.city ? `City: ${me.city}` : "", "Please confirm the price, delivery charges and how to pay. Thank you!"].filter((l, i, a) => l || a[i - 1]).join("\n");
+  return "https://wa.me/" + b.orderWhatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+}
+// Keeps an order request in the shopper's profile (once per brand per visit to the order page) and sends it to Dhoondo's database when there is one.
+let orderedNow = {};
+function recordOrder(bid, channel) {
+  const me = Store.me(); if (!me) return;
+  const rows = me.cart.filter(c => items[c.pid].brand === bid); if (!rows.length) return;
+  const key = bid + channel + JSON.stringify(rows); if (orderedNow[key]) return; orderedNow[key] = 1;
+  const b = brandById[bid], id = "DH-" + Date.now().toString(36).slice(-6).toUpperCase();
+  const o = { id, date: Date.now(), brand: bid, brandName: b.name, channel, items: rows.map(c => ({ pid: c.pid, size: c.size, qty: c.qty, price: priceOf(items[c.pid]) })) };
+  o.total = o.items.reduce((t, i) => t + i.price * i.qty, 0);
+  Store.update(p => p.orders.push(o));
+  if (window.Orders) Orders.send(o, b, rows.map(c => items[c.pid]));
 }
 
 /* ================= router ================= */
@@ -808,7 +817,6 @@ function render() {
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
   watchArt();
   animateView(key !== lastShown); lastShown = key;
-  if (r.name === "checkout") wireCard();
   if (r.name === "orders") document.getElementById("orders")?.scrollIntoView();
 }
 addEventListener("hashchange", render);
@@ -854,9 +862,9 @@ document.addEventListener("click", e => {
   const a = t.dataset.act, pid = t.dataset.pid !== undefined ? +t.dataset.pid : null;
   if (a === "wish") { if (!ensureProfile()) return; Voice.sfx("pop"); Store.update(me => { const i = me.wishlist.indexOf(pid); i < 0 ? me.wishlist.push(pid) : me.wishlist.splice(i, 1); }); toast(Store.me().wishlist.includes(pid) ? "Saved to your wishlist." : "Removed from your wishlist.", "#wishlist", "Wishlist"); render(); }
   else if (a === "add") addToCart(pid);
-  else if (a === "add-pdp" || a === "buy-now") {
+  else if (a === "add-pdp") {
     if (SIZES[items[pid].category] && !ui.size) { toast("Pick a size first."); document.querySelector(".sizes")?.classList.add("shake"); setTimeout(() => document.querySelector(".sizes")?.classList.remove("shake"), 500); return; }
-    addToCart(pid, ui.size, ui.qty); if (a === "buy-now" && Store.me()) location.hash = "#checkout";
+    addToCart(pid, ui.size, ui.qty);
   }
   else if (a === "size") { ui.size = t.dataset.size; render(); }
   else if (a === "pqty") { ui.qty = Math.max(1, Math.min(10, ui.qty + +t.dataset.d)); render(); }
@@ -903,10 +911,10 @@ document.addEventListener("click", e => {
   else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
   else if (a === "buddy") { Voice.sfx("boing"); Buddy.open(); }
   else if (a === "brand-bot") { Voice.sfx("boing"); Buddy.open({ brand: t.dataset.brand }); }
-  else if (a === "pay") { ui.checkout.pay = t.value; render(); }
-  else if (a === "del") { ui.checkout.delivery = t.value; render(); }
-  else if (a === "card-del") { Store.update(me => me.cards.splice(+t.dataset.i, 1)); ui.checkout.pay = ""; render(); }
-  else if (a === "switch") { Store.switchTo(t.dataset.id); ui.checkout.pay = ""; toast(`Switched to ${Store.me().name}.`); render(); }
+  else if (a === "order-site" || a === "order-wa") recordOrder(t.dataset.b, a === "order-wa" ? "whatsapp" : "website");
+  else if (a === "buy-site") { const p = items[+t.dataset.pid]; if (p && window.Orders) Orders.click(p, brandById[p.brand]); }
+  else if (a === "brand-done") { const bid = t.dataset.b; Store.update(me => me.cart = me.cart.filter(c => items[c.pid].brand !== bid)); toast(`${brandById[bid].name} items cleared from your cart.`); render(); }
+  else if (a === "switch") { Store.switchTo(t.dataset.id); toast(`Switched to ${Store.me().name}.`); render(); }
   else if (a === "new-profile") openProfileModal();
   else if (a === "del-profile") { ui.confirmDel = Store.me().id; render(); }
   else if (a === "del-no") { ui.confirmDel = null; render(); }
@@ -924,7 +932,6 @@ document.addEventListener("submit", e => {
     Store.update(me => { if (name) { me.name = name; me.guest = false; } me.email = $("p-email").value.trim(); me.phone = $("p-phone").value.trim(); me.city = $("p-city").value.trim(); me.address = $("p-address").value.trim(); });
     toast("Details saved."); render();
   }
-  else if (f === "checkout") placeOrder();
   else if (f === "onboard") {
     const name = $("o-name").value.trim(), err = $("o-err");
     if (!name) { err.textContent = "Enter your name, or continue as a guest."; $("o-name").focus(); return; }
@@ -952,50 +959,6 @@ document.addEventListener("change", e => {
 // Keep the Profile page's sound settings in step with the speaker button.
 Voice.onChange = () => { if (route().name === "profile") render(); };
 
-/* ================= card form + order ================= */
-function luhn(num) { let s = 0, alt = false; for (let i = num.length - 1; i >= 0; i--) { let d = +num[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; }
-function cardBrand(n) { return /^4/.test(n) ? "Visa" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^62/.test(n) ? "UnionPay" : /^3[47]/.test(n) ? "Amex" : "Card"; }
-function wireCard() {
-  const num = $("cc-num"); if (!num) return;
-  num.addEventListener("input", () => { const d = num.value.replace(/\D/g, "").slice(0, 19); num.value = d.replace(/(.{4})/g, "$1 ").trim(); $("cv-num").textContent = (d + "•".repeat(Math.max(0, 16 - d.length))).replace(/(.{4})/g, "$1 ").trim(); $("cv-brand").textContent = d ? cardBrand(d) : ""; });
-  $("cc-name").addEventListener("input", e => $("cv-name").textContent = e.target.value.toUpperCase() || "YOUR NAME");
-  $("cc-exp").addEventListener("input", e => { let d = e.target.value.replace(/\D/g, "").slice(0, 4); if (d.length > 2) d = d.slice(0, 2) + "/" + d.slice(2); e.target.value = d; $("cv-exp").textContent = d || "MM/YY"; });
-  $("cc-cvc").addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4));
-}
-function placeOrder() {
-  const me = Store.me(), err = $("pay-err"); err.textContent = "";
-  const v = id => ($(id)?.value || "").trim();
-  for (const [id, label] of [["c-name", "your name"], ["c-phone", "your mobile number"], ["c-city", "your city"], ["c-address", "your address"]])
-    if (!v(id)) { err.textContent = `Enter ${label} so we know where to deliver.`; $(id).focus(); return; }
-  if (!/^(03\d{9}|\+?923\d{9})$/.test(v("c-phone").replace(/[\s-]/g, ""))) { err.textContent = "Enter a Pakistani mobile number, for example 0300 1234567."; $("c-phone").focus(); return; }
-  let payment, newCard = null;
-  const pay = ui.checkout.pay;
-  if (pay === "new") {
-    const n = v("cc-num").replace(/\s/g, ""), exp = v("cc-exp"), [mm, yy] = exp.split("/").map(Number), now = new Date();
-    if (n.length < 13 || !luhn(n)) { err.textContent = "That card number isn't valid. Check the digits, or use the test card 4242 4242 4242 4242."; $("cc-num").focus(); return; }
-    if (!v("cc-name")) { err.textContent = "Enter the name on the card."; $("cc-name").focus(); return; }
-    if (!mm || mm > 12 || !yy || new Date(2000 + yy, mm) <= now) { err.textContent = "Enter an expiry date in the future, as MM/YY."; $("cc-exp").focus(); return; }
-    if (!/^\d{3,4}$/.test(v("cc-cvc"))) { err.textContent = "Enter the 3 or 4 digit security code from the back of the card."; $("cc-cvc").focus(); return; }
-    newCard = { brand: cardBrand(n), last4: n.slice(-4), exp, name: v("cc-name") };
-    payment = `${newCard.brand} •••• ${newCard.last4}`;
-  } else if (pay.startsWith("card-")) { const c = me.cards[+pay.slice(5)]; payment = `${c.brand} •••• ${c.last4}`; }
-  else if (pay === "wallet") { if (!/^03\d{9}$/.test(v("w-num").replace(/\s/g, ""))) { err.textContent = "Enter the wallet's mobile number, for example 0300 1234567."; $("w-num").focus(); return; } payment = "Mobile wallet"; }
-  else payment = "Cash on delivery";
-  const saveCard = newCard && $("cc-save")?.checked;
-  const btn = $("place"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Processing…`;
-  setTimeout(() => {
-    const { sub } = cartTotals(me.cart), ship = ui.checkout.delivery === "express" ? 450 : sub >= 3000 ? 0 : 250;
-    const id = "DH-" + Math.floor(10000 + Math.random() * 89999);
-    Store.update(p => {
-      p.orders.push({ id, date: Date.now(), items: p.cart.map(c => ({ pid: c.pid, size: c.size, qty: c.qty, price: priceOf(items[c.pid]) })), ship, total: sub + ship, payment, address: `${v("c-address")}, ${v("c-city")}` });
-      p.cart = []; if (!p.phone) p.phone = v("c-phone"); if (!p.city) p.city = v("c-city"); if (!p.address) p.address = v("c-address");
-      if (saveCard && !p.cards.some(c => c.last4 === newCard.last4 && c.exp === newCard.exp)) p.cards.push(newCard);
-    });
-    ui.checkout.pay = ""; location.hash = "#order-" + id;
-    browserNotify("Order placed", `${id} · ${fmt(sub + ship)}`);
-  }, reduceMotion ? 200 : 1400);
-}
-
 /* ================= profile modal ================= */
 function openProfileModal() {
   const m = $("modal");
@@ -1021,6 +984,7 @@ let saleIdx = 0;
 function nextSale() {
   const me = Store.me(), f = me ? me.following : [];
   const list = [...SALES.filter(x => f.includes(x.brand)), ...SALES.filter(x => !f.includes(x.brand))];
+  if (!list.length) { toast("No brand sales on Dhoondo yet. When brands join and share a sale, I'll tell you!"); return; }
   let sale = list[saleIdx++ % list.length];
   if (sale.brand === $("sale-pop").dataset.brand) sale = list[saleIdx++ % list.length];
   celebrateSale(sale, brandById[sale.brand].name);

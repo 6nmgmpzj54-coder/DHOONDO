@@ -137,7 +137,7 @@ const views = {
         ${tile(num(list.length), "products", S.partnerItems.length ? `${num(S.partnerItems.length)} from partner brands` : "all are example products", "products")}
         ${tile(S.picks.featured.length, "featured on home", "", "products")}
         ${tile(S.picks.hidden.length, "hidden from shoppers", "", "products")}
-        ${tile(SALES.length, "sales showing", "example sales")}
+        ${tile(SALES.length, "brand sales", "only real ones from partner brands")}
         ${LIVE ? tile(waiting, "brands waiting for approval", `${live} partner brand${live === 1 ? "" : "s"} live`, "requests") : needsDb("brands waiting for approval")}
         ${needsDb("shoppers")}
         ${needsDb("searches this week")}
@@ -149,7 +149,7 @@ const views = {
       <section class="panel"><h2>To do</h2><ul class="ow-todo">
         ${LIVE && waiting ? `<li><button class="link" data-tab="requests">${waiting} brand${waiting === 1 ? " is" : "s are"} waiting for approval</button></li>` : ""}
         ${noProducts ? `<li><button class="link" data-act="bfilter" data-v="none">${noProducts} brand${noProducts === 1 ? " has" : "s have"} no products yet</button>. Shoppers are sent to those brands' own websites to search.</li>` : ""}
-        <li>All ${num(builtIn.length)} built-in products and the sales are examples. Replace them with real products as brands join.</li>
+        <li>All ${num(builtIn.length)} built-in products are examples. Replace them with real products as brands join. Made-up sales and delivery promises were removed.</li>
         ${LIVE ? "" : `<li><button class="link" data-tab="setup">Set up the database</button> so brand sign-ups, approvals and your picks work for everyone.</li>`}
       </ul></section>`;
   },
@@ -200,6 +200,7 @@ const views = {
         ${row("Featured and hidden products", "Saved on this device only, as a preview.", "Change the app for every shopper.")}
         ${row("Brand requests", "Brand sign-up says “Coming soon”.", "Brands sign up, you approve or reject them here.")}
         ${row("Imports from brand shops", "Off.", "You switch them on per brand after checking the shop.")}
+        ${row("Orders", "Shoppers order on the brand's website (or WhatsApp for partner brands). Each order request is kept in the shopper's profile only.", "Each order request is also saved, without the shopper's name or phone, so brands see them in the partner portal.")}
         ${row("Shopper numbers and searches", "Not possible: each shopper's profile stays on their own phone.", "Possible as a next step: count searches and taps to brand websites (needs a privacy notice).")}
       </tbody></table></div>
       <p class="muted small">Which database: you said brand data should be kept inside Pakistan. A Pakistan server version is ready and waiting for you to pick the hosting. The steps are in PARTNERS.md.</p></section>`;

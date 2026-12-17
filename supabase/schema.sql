@@ -137,9 +137,11 @@ alter table public.partner_brands add column if not exists bot_on boolean not nu
 alter table public.partner_brands add column if not exists bot_name text check (length(bot_name) <= 40);
 alter table public.partner_brands add column if not exists bot_greeting text check (length(bot_greeting) <= 200);
 alter table public.partner_brands add column if not exists bot_pitch text check (length(bot_pitch) <= 400);
+-- The WhatsApp number shoppers send orders to (optional, set by the brand on the partner portal; shown to shoppers).
+alter table public.partner_brands add column if not exists order_whatsapp text check (order_whatsapp ~ '^\+?[0-9 -]{10,20}$');
 
 create or replace view public.catalog_brands as
-  select id, name, slug, website, types, logo_url, created_at, bot_on, bot_name, bot_greeting, bot_pitch
+  select id, name, slug, website, types, logo_url, created_at, bot_on, bot_name, bot_greeting, bot_pitch, order_whatsapp
   from public.partner_brands where status = 'approved';
 create or replace view public.catalog_products as
   select p.id, p.brand_id, b.slug as brand_slug, p.title, p.category, p.price, p.sale_price, p.tags,
@@ -185,3 +187,34 @@ create policy "admin changes picks" on public.site_picks for all to authenticate
   using (public.is_admin()) with check (public.is_admin());
 grant select on public.site_picks to anon, authenticated;
 grant insert, update, delete on public.site_picks to authenticated;
+
+-- ---------- order requests (js/orders.js) ----------
+-- One row each time a shopper orders a brand's items through Dhoondo (on the brand's website or WhatsApp).
+-- No name, phone or address is stored. Anyone can add a request; only the brand it went to and admins can read it.
+-- brand_key is the app's brand id ("khaadi", "p-<slug>"); brand_id is set for partner brands.
+create table if not exists public.order_requests (
+  id uuid primary key default gen_random_uuid(),
+  ref text not null check (length(ref) <= 20),
+  brand_key text not null check (length(brand_key) <= 80),
+  brand_id uuid references public.partner_brands(id) on delete set null,
+  channel text not null check (channel in ('website', 'whatsapp')),
+  items jsonb not null check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 1 and 50),
+  total integer not null check (total >= 0 and total < 100000000),
+  status text not null default 'sent' check (status in ('sent', 'confirmed', 'delivered', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+create index if not exists order_requests_brand on public.order_requests (brand_id, created_at desc);
+alter table public.order_requests enable row level security;
+drop policy if exists "anyone adds an order request" on public.order_requests;
+create policy "anyone adds an order request" on public.order_requests for insert to anon, authenticated
+  with check (status = 'sent');
+drop policy if exists "brand or admin reads its orders" on public.order_requests;
+create policy "brand or admin reads its orders" on public.order_requests for select to authenticated
+  using (public.is_admin() or (brand_id is not null and public.owns_brand(brand_id)));
+drop policy if exists "brand or admin updates status" on public.order_requests;
+create policy "brand or admin updates status" on public.order_requests for update to authenticated
+  using (public.is_admin() or (brand_id is not null and public.owns_brand(brand_id)))
+  with check (public.is_admin() or (brand_id is not null and public.owns_brand(brand_id)));
+grant insert on public.order_requests to anon, authenticated;
+grant select on public.order_requests to authenticated;
+grant update (status) on public.order_requests to authenticated;

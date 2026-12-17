@@ -21,9 +21,10 @@
     data.brands.forEach(pb => {
       const known = BRANDS.find(b => sameBrand(pb, b));
       const bot = { on: pb.bot_on !== false, name: pb.bot_name || "", greeting: pb.bot_greeting || "", pitch: pb.bot_pitch || "" };
-      if (known) { known.partner = true; known.bot = bot; idFor[pb.id] = known.id; return; }
+      const wa = /^\+?\d{10,15}$/.test((pb.order_whatsapp || "").replace(/[\s-]/g, "")) ? pb.order_whatsapp : "";
+      if (known) { Object.assign(known, { partner: true, bot, pid: pb.id, orderWhatsapp: wa }); idFor[pb.id] = known.id; return; }
       const domain = hostOf(pb.website) || pb.slug + ".pk", id = "p-" + pb.slug;
-      const b = { id, name: pb.name, domain, partner: true, bot, logo: pb.logo_url || "",
+      const b = { id, name: pb.name, domain, partner: true, bot, pid: pb.id, orderWhatsapp: wa, logo: pb.logo_url || "",
         search: "https://www.google.com/search?q=site%3A" + encodeURIComponent(domain) + "+",
         types: (pb.types || "").split(/\s+/).map(t => TYPE_FIX[t] || t).join(" ") };
       BRANDS.push(b); brandById[id] = b; idFor[pb.id] = id;
@@ -49,7 +50,7 @@
   const get = path => fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/" + path, { headers: { apikey: CFG.supabaseKey } })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   Promise.all([
-    get("catalog_brands?select=id,name,slug,website,types,logo_url,bot_on,bot_name,bot_greeting,bot_pitch&order=created_at"),
+    get("catalog_brands?select=id,name,slug,website,types,logo_url,bot_on,bot_name,bot_greeting,bot_pitch,order_whatsapp&order=created_at"),
     get("catalog_products?select=id,brand_id,title,category,price,sale_price,tags,image_url,product_url,in_stock&order=created_at&limit=5000"),
   ]).then(([brands, products]) => {
     const fresh = { brands, products };

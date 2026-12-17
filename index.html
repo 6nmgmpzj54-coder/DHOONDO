@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dhoondo</title>
-<meta name="description" content="Search, compare and buy products from Pakistani brands in one app.">
+<meta name="description" content="Search and compare products from Pakistani brands in one app, then buy from the brand directly.">
 <meta name="theme-color" content="#256ac4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="images/icons/icon-192-blue.png">
@@ -13,20 +13,22 @@
 <meta name="apple-mobile-web-app-title" content="Dhoondo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=49">
-<script src="js/config.js?v=49" defer></script>
-<script src="js/data.js?v=49" defer></script>
-<script src="js/types.js?v=49" defer></script>
-<script src="js/looks.js?v=49" defer></script>
-<script src="js/art.js?v=49" defer></script>
-<script src="js/model.js?v=49" defer></script>
-<script src="js/voice.js?v=49" defer></script>
-<script src="js/mascot.js?v=49" defer></script>
-<script src="js/store.js?v=49" defer></script>
-<script src="js/app.js?v=49" defer></script>
-<script src="js/buddy.js?v=49" defer></script>
-<script src="js/partners.js?v=49" defer></script>
-<script src="js/picks.js?v=49" defer></script>
+<link rel="stylesheet" href="css/style.css?v=50">
+<script src="js/config.js?v=50" defer></script>
+<script src="js/data.js?v=50" defer></script>
+<script src="js/types.js?v=50" defer></script>
+<script src="js/looks.js?v=50" defer></script>
+<script src="js/art.js?v=50" defer></script>
+<script src="js/model.js?v=50" defer></script>
+<script src="js/voice.js?v=50" defer></script>
+<script src="js/mascot.js?v=50" defer></script>
+<script src="js/store.js?v=50" defer></script>
+<script src="js/app.js?v=50" defer></script>
+<script src="js/buddy.js?v=50" defer></script>
+<script src="js/orders.js?v=50" defer></script>
+<script src="js/legal.js?v=50" defer></script>
+<script src="js/partners.js?v=50" defer></script>
+<script src="js/picks.js?v=50" defer></script>
 </head>
 <body>
 <div id="splash" role="img" aria-label="Dhoondo is loading">
@@ -68,7 +70,7 @@
   <span class="sp-skip">Tap to skip</span>
 </div>
 
-<div class="demo-bar">Demo store: example products and prices. No real payments are taken.</div>
+<div class="demo-bar">Preview: most products and prices are examples. Dhoondo doesn't take payments; you buy from each brand directly.</div>
 <header class="top">
   <div class="top-in">
     <a class="logo" href="#home" aria-label="Dhoondo home"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="26" fill="#256ac4"/><path d="M26 38h52l-4 46a5 5 0 0 1-5 4H35a5 5 0 0 1-5-4z" fill="#fff"/><path d="M40 38v-5a12 12 0 0 1 24 0v5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="52" cy="62" r="10" fill="none" stroke="#256ac4" stroke-width="5"/><path d="M59 69l7 7" stroke="#256ac4" stroke-width="5" stroke-linecap="round"/></svg>Dhoondo</a>
@@ -86,7 +88,8 @@
 
 <main id="view" aria-live="polite"></main>
 
-<footer>Brand names belong to their owners. Products, prices, sales and trending figures in this demo are examples, not live stock. Profiles, carts and orders are saved only on this device.<br><a class="footer-partner" href="partner.html">Own a brand? List your products on Dhoondo →</a></footer>
+<footer><nav class="foot-links" aria-label="Dhoondo policies"><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#returns">Returns</a><a href="#contact">Contact</a></nav>
+Dhoondo is an independent shopping guide. Brand names and logos belong to their owners. Brands that haven't joined Dhoondo aren't linked with or endorsing us; their products, prices and pictures here are examples to help you search. Your profile, cart and wishlist are saved only on this device.<br><a class="footer-partner" href="partner.html">Own a brand? List your products on Dhoondo →</a></footer>
 
 <nav class="bnav" aria-label="Main">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>

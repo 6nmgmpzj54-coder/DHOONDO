@@ -6,3 +6,12 @@ window.DHOONDO_CONFIG = {
   supabaseUrl: "",   // e.g. "https://abcdefghijkl.supabase.co"
   supabaseKey: "",   // the publishable key, starts with "sb_publishable_" (or the older "anon" key)
 };
+
+// The business behind Dhoondo, shown on the Privacy, Terms, Returns and Contact pages.
+// Anything left empty shows as "to be added" on those pages.
+window.DHOONDO_BUSINESS = {
+  name: "",       // business name, e.g. "Dhoondo" or the registered company name
+  email: "",      // contact email
+  whatsapp: "",   // support WhatsApp number (optional), e.g. "+92 300 1234567"
+  city: "",       // e.g. "Lahore"
+};

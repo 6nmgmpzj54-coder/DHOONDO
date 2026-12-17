@@ -781,3 +781,28 @@ body.dc-open #sale-pop { display: none; }
 .soldby + .bot-btn { margin: 4px 0 8px; }
 .dc-face.mono-face { display: grid; place-items: center; padding: 0; }
 .dc-mini .mono { width: 28px; height: 28px; font-size: .7rem; }
+
+/* ---------- trust: brand notes, ordering from brands, policy pages ---------- */
+.brand-terms { margin: 0; padding: 12px 14px; background: var(--surface-2); border-radius: var(--r-sm); font-size: .88rem; color: var(--ink-2); }
+.brand-terms svg { display: inline; width: 14px; height: 14px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; }
+.brand-terms a { color: var(--accent-strong); font-weight: 600; }
+.not-linked { margin: 10px 0 0; font-size: .82rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.not-linked.small { font-size: .78rem; }
+.partner-tag { display: inline-block; font-size: .7rem; font-weight: 700; color: var(--accent-strong); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; vertical-align: 1px; }
+.partner-note { margin: 0 0 14px; font-size: .88rem; color: var(--ink-2); }
+.pdp .buy .btn { text-decoration: none; }
+.order-brand .lend .btn { white-space: nowrap; }
+.order-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.btn.wa { background: #1fa855; border-color: #1fa855; color: #fff; }
+.foot-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; font-weight: 600; }
+.foot-links a { color: var(--accent-strong); }
+.legal { max-width: 760px; margin: 0 auto; line-height: 1.6; }
+.legal h2 { font-size: 1.1rem; margin: 24px 0 6px; }
+.legal ul, .legal ol { padding-left: 22px; }
+.legal li { margin: 4px 0; }
+.legal a { color: var(--accent-strong); }
+.legal mark.todo { background: #fff1b8; color: #6b4e00; border-radius: 4px; padding: 0 4px; }
+.legal-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-weight: 600; }
+.contact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.contact-cards .panel h2 { margin-top: 0; }
+.bars li { grid-template-columns: 22px minmax(0, 1fr) auto; }

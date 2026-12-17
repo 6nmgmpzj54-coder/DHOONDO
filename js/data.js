@@ -1,6 +1,5 @@
 // Brand list and SAMPLE product catalogue.
-// The brands are real Pakistani brands. The products, names, prices, sales and
-// trending numbers below are illustrative examples only, not live stock. Replace them with real data from
+// The brands are real Pakistani brands. The products, names and prices below are illustrative examples only, not live stock. Replace them with real data from
 // each brand (a feed, an API or your own spreadsheet) before relying on them.
 
 // search: the brand website's own search page; the product name is added to the end.
@@ -472,14 +471,10 @@ Object.assign(SYNONYMS, {
 
 // SAMPLE sales. Followers of a brand get a notification when it has a sale.
 // percent applies to every product of that brand (or only one category if set).
-const SALES = [
-  { brand: "khaadi", title: "Winter Sale", percent: 30, endsInDays: 5 },
-  { brand: "limelight", title: "Jewellery Week", percent: 20, category: "Jewellery", endsInDays: 3 },
-  { brand: "outfitters", title: "Black Friday", percent: 40, endsInDays: 2 },
-  { brand: "sapphire", title: "Flat 25% Off", percent: 25, endsInDays: 7 },
-  { brand: "stylo", title: "Shoe Fest", percent: 15, category: "Footwear", endsInDays: 4 },
-  { brand: "breakout", title: "Season End", percent: 35, endsInDays: 6 },
-];
+// Brand-wide sales shown in the app. Empty on purpose: Dhoondo doesn't show made-up sales under real brand names.
+// Partner brands' real sale prices come from the partner portal (sale_price) and show as "On sale".
+// Entries look like { brand: "khaadi", title: "Winter Sale", percent: 30, category: "Women", endsInDays: 5 }.
+const SALES = [];
 
 // Clothing and footwear sizes shown on the product page
 const SIZES = {

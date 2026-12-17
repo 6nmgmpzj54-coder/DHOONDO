@@ -57,7 +57,9 @@ async function load() {
   if (S.brand) {
     const p = await sb.from("partner_products").select("*").eq("brand_id", S.brand.id).order("created_at", { ascending: false });
     S.products = p.data || [];
-  } else S.products = [];
+    const o = await sb.from("order_requests").select("*").eq("brand_id", S.brand.id).order("created_at", { ascending: false }).limit(50);
+    S.orders = o.error ? null : o.data || [];
+  } else { S.products = []; S.orders = []; }
   render();
 }
 
@@ -148,7 +150,26 @@ function dashboard() {
     <section class="panel"><div class="pt-head"><h2>Your products (${P.length})</h2><button class="btn primary" data-act="add">+ Add a product</button></div>
       <div class="pt-list">${list}</div></section>
     ${feedPanel(b)}
+    ${ordersPanel(b)}
     ${botPanel(b)}`;
+}
+
+// Orders Dhoondo sends the brand: a WhatsApp number for orders, and the order requests shoppers made.
+function ordersPanel(b) {
+  const O = S.orders, status = { sent: "New", confirmed: "Confirmed", delivered: "Delivered", cancelled: "Cancelled" };
+  const list = O === null ? `<p class="pt-msg warn">The order list isn't switched on yet. Ask the Dhoondo team to re-run supabase/schema.sql.</p>`
+    : O.length ? O.map(o => `<div class="pt-item"><div><div class="t">${esc(o.ref)} · ${o.channel === "whatsapp" ? "WhatsApp" : "your website"} <span class="pt-badge">${status[o.status] || esc(o.status)}</span></div>
+        <div class="s">${when(o.created_at)} · ${(o.items || []).map(i => `${i.qty} × ${esc(i.name)}${i.size ? " (" + esc(i.size) + ")" : ""}`).join(", ")} · about ${fmt(o.total)}</div></div>
+        <div class="a">${o.status === "sent" ? `<button class="btn small" data-act="ostatus" data-id="${o.id}" data-s="confirmed">Confirmed</button><button class="btn small" data-act="ostatus" data-id="${o.id}" data-s="cancelled">Cancelled</button>`
+          : o.status === "confirmed" ? `<button class="btn small" data-act="ostatus" data-id="${o.id}" data-s="delivered">Delivered</button>` : ""}</div></div>`).join("")
+    : `<p class="muted">No orders yet. When shoppers order your products through Dhoondo, they're listed here.</p>`;
+  return `<section class="panel"><h2>Orders from Dhoondo</h2>
+    <p class="muted">Shoppers order your products on your website, or on WhatsApp if you add a number below. You handle the price, delivery, payment and returns as usual.</p>
+    <form class="pt-form" data-form="orders">
+      <label>WhatsApp number for orders<input name="order_whatsapp" type="tel" placeholder="+92 300 1234567" value="${esc(b.order_whatsapp)}"><span class="hint">Optional. Shoppers see this number and can send you their order on WhatsApp. Leave it empty to send shoppers only to your website.</span></label>
+      <div class="row"><button class="btn primary">Save</button></div>
+    </form>
+    <div class="pt-list">${list}</div></section>`;
 }
 
 // The brand's own sales assistant inside the Dhoondo app. It recommends this brand's products to each shopper
@@ -240,6 +261,10 @@ document.addEventListener("click", async e => {
     const p = S.products.find(x => x.id === id), r = await sb.from("partner_products").update({ hidden: !p.hidden }).eq("id", id);
     if (r.error) return toast(friendly(r.error)); toast(p.hidden ? "It shows in Dhoondo again." : "Hidden from Dhoondo."); return load();
   }
+  if (act === "ostatus") {
+    const r = await sb.from("order_requests").update({ status: t.dataset.s }).eq("id", id);
+    if (r.error) return toast(friendly(r.error)); toast("Order updated."); return load();
+  }
   if (act === "del") {
     if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "Tap again to delete"; return; }
     const r = await sb.from("partner_products").delete().eq("id", id);
@@ -287,6 +312,12 @@ document.addEventListener("submit", async e => {
         toast("Thanks! Your brand is waiting for approval. Add your products now.");
       }
       S.view = "dash"; await load();
+    } else if (kind === "orders") {
+      const n = (d.get("order_whatsapp") || "").trim();
+      if (n && !/^\+?[0-9 -]{10,20}$/.test(n)) throw new Error("Enter the WhatsApp number with digits only, like +92 300 1234567.");
+      const r = await sb.from("partner_brands").update({ order_whatsapp: n || null }).eq("id", S.brand.id);
+      if (r.error) throw r.error;
+      toast("Order settings saved."); await load();
     } else if (kind === "bot") {
       const t = k => (d.get(k) || "").trim() || null;
       const r = await sb.from("partner_brands").update({ bot_on: d.get("bot_on") === "on", bot_name: t("bot_name"), bot_greeting: t("bot_greeting"), bot_pitch: t("bot_pitch") }).eq("id", S.brand.id);
