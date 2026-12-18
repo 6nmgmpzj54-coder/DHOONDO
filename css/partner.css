@@ -44,4 +44,4 @@
 .pt-salesman { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
 .pt-sm-art { width: 110px; flex: none; }
 .pt-salesman .m-shadow { opacity: .1; }
-.pt-form input[type="color"] { width: 64px; height: 40px; padding: 2px; border-radius: 8px; cursor: pointer; }
+.pt-form label input[type="color"]:not([type=checkbox]) { justify-self: start; width: 64px; height: 40px; padding: 2px; border-radius: 8px; cursor: pointer; }

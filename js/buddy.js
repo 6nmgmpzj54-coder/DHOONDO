@@ -189,7 +189,13 @@ const Buddy = (() => {
     const label = (CHIPS.find(c => c[0] === v) || [])[1]; if (label && !typed) you(label);
     const t = taste(), mid = typical(t);
     if (state.brand && !label) { const l = (BRAND_CHIPS.find(c => c[0] === v) || [])[1]; if (l && !typed) you(l); }
-    if (state.brand && v !== "about" && !(state.last.pool && state.last.pool.every(p => p.brand === state.brand.b.id))) state.last = { pool: brandPool() };
+    // In a brand's chat every chip starts again from that brand's products, so "Cheaper" after "On sale" still finds things.
+    if (state.brand && v !== "about" && v !== "more") state.last = { pool: brandPool() };
+    if (state.brand && v === "sale" && !brandPool().some(p => saleFor(p))) return says(`Nothing from ${state.brand.b.name} is on sale in Dhoondo right now. Follow ${state.brand.b.name} and I'll tell you when a sale starts!`);
+    if (state.brand && v === "cheaper" && !brandPool().some(p => priceOf(p) <= Math.round((mid || 5000) * 0.7))) {
+      const low = [...brandPool()].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, 6);
+      return show({ pool: low }, () => `These are ${state.brand.b.name}'s lowest prices in Dhoondo:`);
+    }
     if (v === "about") return about();
     if (v === "best") return show({ pool: brandPool() }, () => "Here's what I'd pick for you:");
     if (v === "more") show(state.last, () => "Here are more you might like:");
