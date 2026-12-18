@@ -426,6 +426,14 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 v
 .mascot.sad .m-wave { animation: none; transform: rotate(-60deg) translate(-6px, 30px); }
 .mascot.sad .m-glass { animation: search 2.4s ease-in-out infinite; }
 .mascot.sad .m-all { animation-duration: 4s; }
+/* 3D Dhoondu: the shaded toy slowly turns left and right in space, like it's looking around. */
+.mascot.m3d { animation: turn3d 7s ease-in-out infinite; transform-origin: 50% 90%; }
+.bot-face .mascot.m3d, .empty-buddy .mascot.m3d { animation: none; }
+#buddy:hover .mascot.m3d, .hb-btn:hover .mascot.m3d, .salesman:hover .mascot.m3d { animation-duration: 1.6s; }
+.mascot.m3d.sp-logo { animation: drop .9s cubic-bezier(.2,1.6,.4,1) both, turn3d 7s 1s ease-in-out infinite; }
+@keyframes turn3d { 0%, 100% { transform: perspective(520px) rotateY(-13deg) rotateX(3deg); } 50% { transform: perspective(520px) rotateY(13deg) rotateX(-2deg); } }
+#buddy .mascot.m3d { margin-top: -4px; }
+@media (prefers-reduced-motion: reduce) { .mascot.m3d { animation: none; } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes shadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.82); } }
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
