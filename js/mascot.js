@@ -29,7 +29,7 @@ function brandColours(b) {
 let mascotSeq = 0;
 // Dhoondu is drawn as a soft 3D toy: a shopping bag with depth (a side panel and an open top you can see into),
 // light from the top left, glossy eyes, round tube arms and feet, and a soft floor shadow. Same poses as before.
-function mascot(opts = {}) {
+function mascotSvg(opts = {}) {
   if (opts.sale && !opts.sign) opts = { ...opts, sign: opts.signText || "ON NOW" };
   const c = opts.brand ? brandColours(opts.brand) : opts.sale ? SALE_COLOURS : GUIDE_COLOURS;
   const u = "dm" + (++mascotSeq), url = n => `url(#${u}${n})`;
@@ -163,8 +163,20 @@ function saleLine(sale) {
     : `${sale.title}: ${sale.percent}% off ${sale.category ? sale.category.toLowerCase() : "everything"}. Ends in ${sale.endsInDays} days.`;
 }
 
+// Dhoondu as a real 3D model: a host that js/dhoondu3d.js fills with a moving 3D drawing (three.js).
+// The flat SVG sits inside as the fallback until the 3D one is ready, or if the device has no WebGL.
+function mascot(opts = {}) {
+  const svg = mascotSvg(opts);
+  const label = (/aria-label="([^"]*)"/.exec(svg) || [])[1] || "Dhoondu";
+  const c = opts.brand ? brandColours(opts.brand) : opts.sale ? SALE_COLOURS : GUIDE_COLOURS;
+  const sign = opts.sale ? (opts.sign || opts.signText || "ON NOW") : "";
+  const d3 = { kind: opts.brand ? "brand" : opts.sale ? "sale" : "guide", body: c.body, tie: c.tie || "", sign, sad: !!opts.sad,
+    initials: opts.brand ? opts.brand.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() : "" };
+  return `<span class="mascot-3d${opts.sad ? " sad" : ""}${opts.sale ? " m-sale" : ""}${opts.brand ? " m-brand" : ""}" role="img" aria-label="${label.replace(/3D /, "")}" data-d3="${encodeURIComponent(JSON.stringify(d3))}">${svg.replace('role="img"', 'aria-hidden="true"').replace(/ aria-label="[^"]*"/, "")}</span>`;
+}
+
 // The opening screen's Dhoondu is written into index.html (so it shows before scripts load); swap it for the 3D one.
 (() => {
   const old = document.querySelector("#splash svg.sp-logo");
-  if (old) old.outerHTML = mascot().replace('class="mascot m3d', 'class="mascot m3d sp-logo');
+  if (old) old.outerHTML = `<div class="sp-logo">${mascot()}</div>`;
 })();

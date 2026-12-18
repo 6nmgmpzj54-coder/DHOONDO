@@ -426,6 +426,13 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 v
 .mascot.sad .m-wave { animation: none; transform: rotate(-60deg) translate(-6px, 30px); }
 .mascot.sad .m-glass { animation: search 2.4s ease-in-out infinite; }
 .mascot.sad .m-all { animation-duration: 4s; }
+/* Real 3D Dhoondu (js/dhoondu3d.js draws into the canvas; the SVG inside is the fallback). */
+.mascot-3d { display: block; position: relative; width: 100%; }
+.mascot-3d > canvas.d3c { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mascot-3d.d3-ready > svg { visibility: hidden; }
+.mascot-3d.d3-ready > svg .m-all, .mascot-3d.d3-ready > svg .m-shadow, .mascot-3d.d3-ready > svg.mascot { animation: none; }
+.hb-btn:hover .mascot-3d, .salesman:hover .mascot-3d, #buddy:hover .mascot-3d { animation: hop .5s ease-out; }
+#splash .sp-logo .mascot-3d { width: 100%; }
 /* 3D Dhoondu: the shaded toy slowly turns left and right in space, like it's looking around. */
 .mascot.m3d { animation: turn3d 7s ease-in-out infinite; transform-origin: 50% 90%; }
 .bot-face .mascot.m3d, .empty-buddy .mascot.m3d { animation: none; }
