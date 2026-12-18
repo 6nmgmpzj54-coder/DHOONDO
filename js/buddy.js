@@ -97,6 +97,13 @@ const Buddy = (() => {
     box.addEventListener("click", e => {
       const b = e.target.closest("[data-bact]"); if (b) { e.preventDefault(); act(b.dataset.bact, b.dataset.v); return; }
       if (e.target.closest("a[href^='#product-']") && matchMedia("(max-width: 700px)").matches) close();
+      // The cart and heart buttons on the salesman's cards are handled by the app; here he reacts to them.
+      const a = e.target.closest("[data-act]"); if (!a) return;
+      clearTimeout(quietTimer);
+      const pid = +a.dataset.pid;
+      if (a.dataset.act === "add") setTimeout(() => { const me = Store.me(); if (me && me.cart.some(c => (c.pid ?? c.id) === pid)) bought(pid); }, 700);
+      if (a.dataset.act === "wish") setTimeout(() => { const me = Store.me(), on = !!(me && me.wishlist.includes(pid)); a.classList.toggle("on", on); a.textContent = on ? "♥" : "♡";
+        if (on && state.brand && !state.saidWish) { state.saidWish = true; says(`Saved! The ${items[pid].name} is waiting in your wishlist whenever you're ready.`); } }, 300);
     });
     box.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const i = e.target.querySelector("input"), q = i.value.trim(); if (!q) return; i.value = ""; ask(q); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) close(); });
@@ -113,11 +120,80 @@ const Buddy = (() => {
   function chips(list = CHIPS) { box.querySelector(".dc-chips").innerHTML = list.map(([v, l]) => `<button type="button" class="pill" data-bact="${v}">${l}</button>`).join(""); }
   function you(text) { log.insertAdjacentHTML("beforeend", `<div class="dc-msg me">${esc(text)}</div>`); scroll(); }
   function says(text, list, clip) {
-    const cards = list && list.length ? `<div class="dc-cards">${list.map(({ p, why }) => { const s = saleFor(p); return `<a class="dc-card" href="#product-${p.id}"><span class="dc-pic">${pic(p)}</span><span class="dc-why">${esc(why)}</span><b>${esc(p.name)}</b><span class="muted">${esc(brandById[p.brand].name)}</span><span class="price">${fmtP(priceOf(p))}${s ? ` <s>${fmtP(p.price)}</s>` : ""}</span></a>`; }).join("")}</div>` : "";
+    const sell = !!state.brand;
+    const cards = list && list.length ? `<div class="dc-cards">${list.map(({ p, why }) => { const s = saleFor(p); const card = `<a class="dc-card" href="#product-${p.id}"><span class="dc-pic">${pic(p)}</span><span class="dc-why">${esc(sell ? pitch(p, why) : why)}</span><b>${esc(p.name)}</b><span class="muted">${esc(brandById[p.brand].name)}</span><span class="price">${fmtP(priceOf(p))}${s ? ` <s>${fmtP(p.was || p.price)}</s>` : ""}</span></a>`;
+      if (!sell) return card;
+      const me = Store.me(), wished = me && me.wishlist.includes(p.id);
+      return `<div class="dc-cardw">${card}<div class="dc-acts"><button type="button" class="dc-heart${wished ? " on" : ""}" data-act="wish" data-pid="${p.id}" aria-label="Save ${esc(p.name)}">${wished ? "♥" : "♡"}</button><button type="button" class="btn small primary" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button></div></div>`; }).join("")}</div>` : "";
     log.insertAdjacentHTML("beforeend", `<div class="dc-msg bot"><span class="dc-mini">${avatar()}</span><div><p>${esc(text)}</p>${cards}</div></div>`);
     if (list) list.forEach(x => state.shown.add(x.p.id));
     scroll(); talk(text, clip);
   }
+
+  /* ---------- the salesman's pitch: honest selling, only from real prices, real sales and the shopper's own taste ---------- */
+  const pct = p => p.was && p.was > p.price ? Math.round((1 - p.price / p.was) * 100) : 0;
+  // One short selling point for a product card.
+  function pitch(p, why) {
+    const s = saleFor(p);
+    if (s && s.real && p.was > p.price) return `Save ${fmtP(p.was - p.price)} (${pct(p)}% off)`;
+    if (s && !s.real) return `${s.percent}% off in the sale`;
+    const k = kindOf(p), same = brandPool().filter(x => kindOf(x) === k);
+    if (same.length > 2 && same.every(x => priceOf(x) >= priceOf(p))) return `Best price for a ${k} here`;
+    return why;
+  }
+  // What goes with what, to put a full look together.
+  const GOES_WITH = { Women: ["Jewellery", "Footwear", "Bags", "Fragrance", "Accessories"], Men: ["Footwear", "Fragrance", "Accessories"],
+    Kids: ["Footwear", "Kids"], Jewellery: ["Women", "Bags", "Footwear"], Footwear: ["Bags", "Women", "Men"], Bags: ["Footwear", "Jewellery", "Women"],
+    Fragrance: ["Jewellery", "Women", "Men"], Accessories: ["Women", "Footwear", "Bags"], Home: ["Home"] };
+  function lookFor(p) {
+    const t = taste(), mid = typical(t), out = [];
+    for (const cat of GOES_WITH[p.category] || []) {
+      const fromBrand = brandPool().filter(x => x.id !== p.id && x.category === cat && !out.some(o => o.p.id === x.id));
+      const pool = fromBrand.length ? fromBrand : items.filter(x => x.id !== p.id && x.category === cat && isShown(x));
+      const best = pool.map(x => ({ x, ...fit(x, t, mid), match: x.colours.some(c => p.colours.includes(c)) ? 1.3 : 1 })).sort((a, b) => b.s * b.match - a.s * a.match)[0];
+      if (best) out.push({ p: best.x, why: best.match > 1 ? `Matches the ${p.colours.find(c => best.x.colours.includes(c))}` : fromBrand.length ? `Goes with your ${kindOf(p)}` : `From ${brandById[best.x.brand].name}` });
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  // Brand catalogue names can be codes like "EARRINGS (E2686/110)": then say the kind of thing instead.
+  const nice = p => /\d|\(/.test(p.name) || p.name === p.name.toUpperCase() ? kindOf(p) : p.name;
+  const pick1 = a => a[Math.floor(Math.random() * a.length)];
+  // After showing picks, the salesman recommends his top one and says why, then offers the next step.
+  function sellTop(list) {
+    if (!state.brand || !list || !list.length) return;
+    const { p, why } = list[0], s = saleFor(p), look = lookFor(p);
+    state.top = p;
+    const bits = [pick1([`My top pick for you is the ${nice(p)}.`, `If I had to choose one, it's the ${nice(p)}.`, `Have a look at the ${nice(p)}, it's a lovely one.`])];
+    if (s && s.real && p.was > p.price) bits.push(`It's ${pct(p)}% off right now: ${fmtP(p.price)} instead of ${fmtP(p.was)}, so you save ${fmtP(p.was - p.price)}.`);
+    else bits.push(`It's ${fmtP(priceOf(p))}.`);
+    if (/^(Because|Back|You like|From|.*colour you like)/.test(why) && why !== "Popular right now") bits.push(`I chose it because ${why.charAt(0).toLowerCase() + why.slice(1)}.`);
+    if (p.colours.length > 1) bits.push(`It comes in ${p.colours.slice(0, 3).join(", ")}.`);
+    if (look.length) bits.push(`It looks even better with the ${nice(look[0].p)}. Shall I put the full look together?`);
+    setTimeout(() => {
+      says(bits.join(" "));
+      chips([...(look.length ? [["look", "Complete the look"]] : []), ["add-top", "Add it to my cart"], ...BRAND_CHIPS]);
+      waitForThem();
+    }, 900);
+  }
+  // A gentle nudge if the shopper goes quiet. Once per chat, no pressure and no made-up urgency.
+  let quietTimer;
+  function waitForThem() {
+    clearTimeout(quietTimer); if (state.nudged) return;
+    quietTimer = setTimeout(() => { if (!box.hidden && state.brand && !state.nudged) { state.nudged = true; says(pick1([
+      "Take your time! Tap ♡ on anything you like and it will wait for you in your wishlist. Or tell me your budget and I'll find the best match.",
+      "Not quite right? Tell me the occasion, like “wedding” or “office”, and I'll find something perfect.",
+    ])); } }, 30000);
+  }
+  // After they add something from this brand to the cart, the salesman cheers and offers the full look.
+  function bought(pid) {
+    const p = items[pid]; if (!p || !state.brand || p.brand !== state.brand.b.id) return;
+    state.top = p; state.nudged = true; clearTimeout(quietTimer);
+    const look = lookFor(p);
+    says(`${pick1(["Great choice!", "You have great taste!", "Lovely pick!"])} The ${p.name} is in your cart.${look.length ? ` Want to see what goes with it, like the ${nice(look[0].p)}?` : ""}`);
+    chips([...(look.length ? [["look", "Complete the look"]] : []), ...BRAND_CHIPS]);
+  }
+
   // Dhoondu's voice: lines with a recording use it, others are read by the device voice (like the rest of the app).
   function talk(text, clip) { if (typeof Voice !== "undefined") { Voice.sfx("pop"); Voice.say(text, { clip: clip || "", bubble: false }); } }
   const scroll = () => requestAnimationFrame(() => log.scrollTop = log.scrollHeight);
@@ -133,6 +209,7 @@ const Buddy = (() => {
       says("That's everything for now! Here are your best picks again:", again.list); return;
     }
     says(intro(r), r.list, clip);
+    if (state.brand) sellTop(r.list);
   }
 
   function open(first) {
@@ -141,7 +218,7 @@ const Buddy = (() => {
     box.hidden = false; box.classList.remove("show"); void box.offsetWidth; box.classList.add("show");
     document.body.classList.add("dc-open");
     const me = Store.me(), t = taste(), name = me && !me.guest ? me.name.split(" ")[0] : "";
-    log.innerHTML = ""; state.shown.clear();
+    log.innerHTML = ""; state.shown.clear(); state.top = null; state.nudged = false; state.saidWish = false; clearTimeout(quietTimer);
     state.brand = first && first.brand ? botOf(first.brand) : null;
     head();
     if (state.brand) return brandHello(name);
@@ -186,17 +263,26 @@ const Buddy = (() => {
 
   function act(v, typed) {
     if (v === "close") return close();
-    const label = (CHIPS.find(c => c[0] === v) || [])[1]; if (label && !typed) you(label);
+    const label = (CHIPS.find(c => c[0] === v) || [])[1]; if (label && !typed && !state.brand) you(label);
     const t = taste(), mid = typical(t);
-    if (state.brand && !label) { const l = (BRAND_CHIPS.find(c => c[0] === v) || [])[1]; if (l && !typed) you(l); }
+    if (state.brand && !typed) { const b = box.querySelector(`.dc-chips [data-bact="${v}"]`); if (b) you(b.textContent); }
+    clearTimeout(quietTimer);
     // In a brand's chat every chip starts again from that brand's products, so "Cheaper" after "On sale" still finds things.
-    if (state.brand && v !== "about" && v !== "more") state.last = { pool: brandPool() };
+    if (state.brand && !["about", "more", "look", "add-top"].includes(v)) state.last = { pool: brandPool() };
     if (state.brand && v === "sale" && !brandPool().some(p => saleFor(p))) return says(`Nothing from ${state.brand.b.name} is on sale in Dhoondo right now. Follow ${state.brand.b.name} and I'll tell you when a sale starts!`);
     if (state.brand && v === "cheaper" && !brandPool().some(p => priceOf(p) <= Math.round((mid || 5000) * 0.7))) {
       const low = [...brandPool()].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, 6);
       return show({ pool: low }, () => `These are ${state.brand.b.name}'s lowest prices in Dhoondo:`);
     }
     if (v === "about") return about();
+    if (v === "look") {
+      const p = state.top; if (!p) return act("best", true);
+      const look = lookFor(p); if (!look.length) return says(`The ${p.name} looks great on its own!`);
+      const total = [p, ...look.map(x => x.p)].reduce((n, x) => n + priceOf(x), 0);
+      says(`Here's a full look with the ${p.name}. Everything together is ${fmtP(total)}:`, look);
+      return chips([["add-top", `Add the ${kindOf(p)} to my cart`], ...BRAND_CHIPS]);
+    }
+    if (v === "add-top") { if (state.top && typeof addToCart === "function") { addToCart(state.top.id); setTimeout(() => { const me = Store.me(); if (me && me.cart.some(c => (c.pid ?? c.id) === state.top.id)) bought(state.top.id); }, 700); } return; }
     if (v === "best") return show({ pool: brandPool() }, () => "Here's what I'd pick for you:");
     if (v === "more") show(state.last, () => "Here are more you might like:");
     else if (v === "cheaper") { const top = Math.round((mid || 5000) * 0.7); show({ ...state.last, max: top }, () => `Easy on the wallet! These are all under ${fmtP(top)}:`); }
@@ -208,7 +294,7 @@ const Buddy = (() => {
 
   // Typed messages: "cheaper", "on sale", "more", "surprise me", or a description to search with their taste.
   function ask(q) {
-    you(q);
+    you(q); clearTimeout(quietTimer);
     const s = q.toLowerCase();
     if (/^(hi|hello|hey|salam|aoa|assalam)/.test(s) && s.split(" ").length < 4) return says("Hi! Tell me what you're looking for, or tap a button below.");
     if (state.brand && /\b(about|who are you|delivery|deliver|exchange|return|refund|shipping|website|contact)\b/.test(s)) {

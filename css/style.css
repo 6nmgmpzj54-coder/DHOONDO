@@ -844,3 +844,10 @@ body.dc-open #sale-pop { display: none; }
 .bot-face .m-shadow, .sm-art .m-shadow { display: none; }
 #dh-chat.dc-brand header { background: var(--dc-head); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .mascot .m-offer, .mascot .m-bow { animation: none; } }
+/* salesman's cards: buy and save right from the chat */
+.dc-cardw { flex: none; width: 150px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; }
+.dc-cardw .dc-card { width: auto; flex: 1; }
+.dc-acts { display: flex; gap: 4px; align-items: center; }
+.dc-acts .btn { flex: 1; padding: 6px 4px; font-size: .72rem; }
+.dc-heart { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: #e11d48; font-size: 1rem; line-height: 1; cursor: pointer; }
+.dc-heart.on { background: #ffe4ea; border-color: #fda4b4; }

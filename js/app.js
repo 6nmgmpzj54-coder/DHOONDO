@@ -212,7 +212,13 @@ function brandBotBtn(b, small) {
 // Brand page: the salesman stands next to the products and waves you over.
 function salesmanStand(b, count) {
   const own = b.partner && b.bot && b.bot.on !== false;
-  const line = own && b.bot.greeting ? b.bot.greeting : `Hi! I'm ${salesmanName(b)}. ${count ? `Tell me what you like and I'll find it in ${b.name}.` : `Ask me about ${b.name}.`}`;
+  // A real reason to chat: an actual sale, or the brand's lowest price in Dhoondo. Never made-up stock or deadlines.
+  const list = items.filter(p => p.brand === b.id && isShown(p)), sale = list.filter(p => p.was > p.price);
+  const best = sale.length ? Math.max(...sale.map(p => Math.round((1 - p.price / p.was) * 100))) : 0;
+  const low = list.length ? Math.min(...list.map(priceOf)) : 0;
+  const hook = sale.length ? `${sale.length} ${sale.length === 1 ? "piece is" : "pieces are"} on sale, up to ${best}% off. Let me show you the best deals!`
+    : low ? `Prices start at ${fmt(low)}. Tell me what you like and I'll find your perfect piece.` : `Ask me about ${b.name}.`;
+  const line = own && b.bot.greeting ? b.bot.greeting : `Hi! I'm ${salesmanName(b)}. ${count ? hook : `Ask me about ${b.name}.`}`;
   return `<button type="button" class="salesman" data-act="brand-bot" data-brand="${b.id}" aria-label="Chat with ${esc(salesmanName(b))}">
     <span class="sm-art">${mascot({ brand: b })}</span>
     <span class="sm-bubble"><b>${esc(salesmanName(b))}</b><span>${esc(line)}</span><span class="sm-go">Chat with me →</span><small>${own ? `${esc(b.name)}'s salesman on Dhoondo` : `Dhoondo's helper, not run by ${esc(b.name)}`}</small></span></button>`;
