@@ -34,6 +34,7 @@
       <li>Brand partner accounts, products and order requests are stored with our database provider.</li>
       <li>Links to brand websites, Google search and Pinterest open those sites, which have their own privacy policies.</li>
       <li>Phone and desktop alerts only appear if you turn them on and allow them.</li>
+      <li>If you tap the microphone in a chat, your browser turns what you say into text, using its own speech service (Google's in Chrome, Microsoft's in Edge). Dhoondo only receives the text, and only while the microphone button is on.</li>
     </ul>
     <p>Dhoondo has no advertising trackers, and we don't sell your information.</p>
     <h2>Children</h2>

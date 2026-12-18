@@ -199,7 +199,7 @@ const Voice = (() => {
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-GB";
     // A gentle lift keeps natural voices sweet and childlike without sounding like a chipmunk or a robot.
-    u.pitch = natural ? 1.35 : 1.6; u.rate = opts.rate || 1.05; u.volume = 1;
+    u.pitch = (natural ? 1.35 : 1.6) * (opts.pitch || 1); u.rate = opts.rate || 1.05; u.volume = 1;
     u.onstart = () => talking(true);
     u.onend = () => { talking(false); done(); };
     u.onerror = ev => { talking(false); if (ev && ev.error === "not-allowed") retry = { text, opts }; done(); };

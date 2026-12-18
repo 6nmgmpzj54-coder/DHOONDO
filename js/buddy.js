@@ -88,13 +88,16 @@ const Buddy = (() => {
     if (box) return;
     box = document.createElement("section");
     box.id = "dh-chat"; box.hidden = true; box.setAttribute("aria-label", "Chat with Dhoondu"); box.setAttribute("role", "dialog");
-    box.innerHTML = `<header><span class="dc-face"></span><div><b class="dc-name"></b><span class="dc-sub"></span></div><button type="button" class="dc-x" data-bact="close" aria-label="Close chat">×</button></header>
+    box.innerHTML = `<header><span class="dc-face"></span><div><b class="dc-name"></b><span class="dc-sub"></span></div><button type="button" class="dc-spk" data-bact="voice" aria-pressed="true"></button><button type="button" class="dc-x" data-bact="close" aria-label="Close chat">×</button></header>
       <div class="dc-log" aria-live="polite"></div>
       <div class="dc-chips" role="group" aria-label="Quick replies"></div>
-      <form class="dc-form"><input type="text" placeholder="Ask Dhoondu… e.g. “something for a wedding”" aria-label="Ask Dhoondu" autocomplete="off" maxlength="120"><button class="btn primary small" type="submit">Send</button></form>`;
+      <form class="dc-form"><input type="text" placeholder="Ask Dhoondu… e.g. “something for a wedding”" aria-label="Ask Dhoondu" autocomplete="off" maxlength="120"><button type="button" class="dc-mic" data-bact="mic" aria-label="Talk to me: tap and speak" title="Tap and speak" hidden>🎤</button><button class="btn primary small" type="submit">Send</button></form>`;
     document.body.appendChild(box);
     log = box.querySelector(".dc-log");
+    if (Rec) box.querySelector(".dc-mic").hidden = false;
+    speakerIcon();
     box.addEventListener("click", e => {
+      const pl = e.target.closest(".dc-play"); if (pl) { e.preventDefault(); if (Voice.muted) { Voice.setMuted(false); speakerIcon(); } talk(pl.dataset.say, "", true); return; }
       const b = e.target.closest("[data-bact]"); if (b) { e.preventDefault(); act(b.dataset.bact, b.dataset.v); return; }
       if (e.target.closest("a[href^='#product-']") && matchMedia("(max-width: 700px)").matches) close();
       // The cart and heart buttons on the salesman's cards are handled by the app; here he reacts to them.
@@ -125,7 +128,7 @@ const Buddy = (() => {
       if (!sell) return card;
       const me = Store.me(), wished = me && me.wishlist.includes(p.id);
       return `<div class="dc-cardw">${card}<div class="dc-acts"><button type="button" class="dc-heart${wished ? " on" : ""}" data-act="wish" data-pid="${p.id}" aria-label="Save ${esc(p.name)}">${wished ? "♥" : "♡"}</button><button type="button" class="btn small primary" data-act="add" data-pid="${p.id}">${SIZES[p.category] ? "Choose size" : "Add to cart"}</button></div></div>`; }).join("")}</div>` : "";
-    log.insertAdjacentHTML("beforeend", `<div class="dc-msg bot"><span class="dc-mini">${avatar()}</span><div><p>${esc(text)}</p>${cards}</div></div>`);
+    log.insertAdjacentHTML("beforeend", `<div class="dc-msg bot"><span class="dc-mini">${avatar()}</span><div><p>${esc(text)}<button type="button" class="dc-play" data-say="${esc(text)}" aria-label="Listen to this" title="Listen">🔊</button></p>${cards}</div></div>`);
     if (list) list.forEach(x => state.shown.add(x.p.id));
     scroll(); talk(text, clip);
   }
@@ -198,7 +201,46 @@ const Buddy = (() => {
   }
 
   // Dhoondu's voice: lines with a recording use it, others are read by the device voice (like the rest of the app).
-  function talk(text, clip) { if (typeof Voice !== "undefined") { Voice.sfx("pop"); Voice.say(text, { clip: clip || "", bubble: false }); } }
+  function talk(text, clip, force) {
+    if (typeof Voice === "undefined") return;
+    Voice.sfx("pop");
+    if (!voiceOn && !force) return;
+    // A brand's salesman has his own voice: a little lower and slower than Dhoondu the guide, like a friendly shop assistant.
+    Voice.say(text, state.brand ? { bubble: false, pitch: 0.82, rate: 0.98 } : { clip: clip || "", bubble: false });
+  }
+
+  /* ---------- audio: speaker on/off, listen again, and talking to him with the microphone ---------- */
+  const VKEY = "dhoondo-chat-voice";
+  let voiceOn = true;
+  try { voiceOn = localStorage.getItem(VKEY) !== "off"; } catch (e) { /* storage blocked */ }
+  function speakerIcon() {
+    const b = box && box.querySelector(".dc-spk"); if (!b) return;
+    const on = voiceOn && !(typeof Voice !== "undefined" && Voice.muted);
+    b.textContent = on ? "🔊" : "🔇"; b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? "Voice on: tap to read quietly" : "Voice off: tap to hear him talk"); b.title = b.getAttribute("aria-label");
+  }
+  function toggleVoice() {
+    const on = voiceOn && !Voice.muted;
+    if (on) { voiceOn = false; Voice.stop(); }
+    else { voiceOn = true; if (Voice.muted) Voice.setMuted(false); }
+    try { localStorage.setItem(VKEY, voiceOn ? "on" : "off"); } catch (e) { /* storage blocked */ }
+    speakerIcon();
+    if (voiceOn) talk(state.brand ? "I'll talk you through it!" : "Yay! I can talk again!", state.brand ? "" : "talk-again");
+  }
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  function listen() {
+    const mic = box.querySelector(".dc-mic"), input = box.querySelector("input");
+    if (rec) { rec.stop(); return; }
+    if (typeof Voice !== "undefined") Voice.stop();
+    rec = new Rec(); rec.lang = "en-IN"; rec.interimResults = true; rec.maxAlternatives = 1;
+    let heard = "";
+    mic.classList.add("on"); mic.textContent = "⏹"; input.placeholder = "Listening… say what you're looking for";
+    rec.onresult = e => { heard = [...e.results].map(r => r[0].transcript).join(" "); input.value = heard; };
+    rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") says("I can't hear you yet. Please allow the microphone for this site in your browser, then tap 🎤 again."); else if (e.error === "no-speech") says("I didn't catch that. Tap 🎤 and try again!"); };
+    rec.onend = () => { rec = null; mic.classList.remove("on"); mic.textContent = "🎤"; head(); const q = heard.trim(); if (q) { input.value = ""; ask(q); } };
+    try { rec.start(); } catch (e) { rec = null; mic.classList.remove("on"); mic.textContent = "🎤"; }
+  }
   const scroll = () => requestAnimationFrame(() => log.scrollTop = log.scrollHeight);
 
   function show(opts, intro, clip) {
@@ -223,7 +265,7 @@ const Buddy = (() => {
     const me = Store.me(), t = taste(), name = me && !me.guest ? me.name.split(" ")[0] : "";
     log.innerHTML = ""; state.shown.clear(); state.top = null; state.nudged = false; state.saidWish = false; clearTimeout(quietTimer);
     state.brand = first && first.brand ? botOf(first.brand) : null;
-    head();
+    head(); speakerIcon();
     if (state.brand) return brandHello(name);
     chips();
     if (first && first.pid != null) { similar(items[first.pid], first.how); return; }
@@ -266,6 +308,9 @@ const Buddy = (() => {
 
   function act(v, typed) {
     if (v === "close") return close();
+    if (v === "voice") return toggleVoice();
+    if (v === "mic") return listen();
+    if (v === "replay") return;
     const label = (CHIPS.find(c => c[0] === v) || [])[1]; if (label && !typed && !state.brand) you(label);
     const t = taste(), mid = typical(t);
     if (state.brand && !typed) { const b = box.querySelector(`.dc-chips [data-bact="${v}"]`); if (b) you(b.textContent); }
