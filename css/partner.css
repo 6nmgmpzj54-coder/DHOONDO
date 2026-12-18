@@ -41,3 +41,7 @@
 .pt-preview { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
 @media (max-width: 560px) { .pt-item { grid-template-columns: 56px 1fr; } .pt-item .a { grid-column: 1 / -1; justify-content: flex-start; } .pt-admin .pt-item { grid-template-columns: 1fr; } }
 .pt-preview[hidden] { display: none; }
+.pt-salesman { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.pt-sm-art { width: 110px; flex: none; }
+.pt-salesman .m-shadow { opacity: .1; }
+.pt-form input[type="color"] { width: 64px; height: 40px; padding: 2px; border-radius: 8px; cursor: pointer; }

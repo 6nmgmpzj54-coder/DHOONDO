@@ -137,11 +137,13 @@ alter table public.partner_brands add column if not exists bot_on boolean not nu
 alter table public.partner_brands add column if not exists bot_name text check (length(bot_name) <= 40);
 alter table public.partner_brands add column if not exists bot_greeting text check (length(bot_greeting) <= 200);
 alter table public.partner_brands add column if not exists bot_pitch text check (length(bot_pitch) <= 400);
+-- The salesman's colour (Dhoondu dressed in the brand's colour), like #c8102e.
+alter table public.partner_brands add column if not exists bot_colour text check (bot_colour ~ '^#[0-9a-fA-F]{6}$');
 -- The WhatsApp number shoppers send orders to (optional, set by the brand on the partner portal; shown to shoppers).
 alter table public.partner_brands add column if not exists order_whatsapp text check (order_whatsapp ~ '^\+?[0-9 -]{10,20}$');
 
 create or replace view public.catalog_brands as
-  select id, name, slug, website, types, logo_url, created_at, bot_on, bot_name, bot_greeting, bot_pitch, order_whatsapp
+  select id, name, slug, website, types, logo_url, created_at, bot_on, bot_name, bot_greeting, bot_pitch, bot_colour, order_whatsapp
   from public.partner_brands where status = 'approved';
 create or replace view public.catalog_products as
   select p.id, p.brand_id, b.slug as brand_slug, p.title, p.category, p.price, p.sale_price, p.tags,

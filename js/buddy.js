@@ -105,8 +105,9 @@ const Buddy = (() => {
   // or, for brands that haven't, Dhoondu showing that brand's products. Only partner brands get their own named bot,
   // so Dhoondo never pretends to speak for a brand that hasn't joined.
   const botOf = id => { const b = brandById[id]; if (!b) return null; const o = b.bot && b.bot.on !== false && b.partner ? b.bot : null;
-    return { b, own: !!o, name: o ? (o.name || b.name + " Assistant") : "Dhoondu", greeting: o && o.greeting, pitch: o && o.pitch }; };
-  const avatar = () => state.brand && state.brand.own ? monogram(state.brand.b, "sm") : mascot();
+    return { b, own: !!o, name: salesmanName(b), greeting: o && o.greeting, pitch: o && o.pitch }; };
+  // In a brand's chat the brand's own salesman (Dhoondu in the brand's colours) talks; elsewhere it's blue Dhoondu.
+  const avatar = () => state.brand ? mascot({ brand: state.brand.b }) : mascot();
   const BRAND_CHIPS = [["best", "Best for me"], ["sale", "On sale"], ["cheaper", "Cheaper"], ["colours", "Other colours"], ["about", "About the brand"]];
   const CHIPS = [["more", "More like this"], ["cheaper", "Cheaper"], ["sale", "On sale"], ["colours", "Other colours"], ["surprise", "Surprise me"], ["sales", "Today's sales"]];
   function chips(list = CHIPS) { box.querySelector(".dc-chips").innerHTML = list.map(([v, l]) => `<button type="button" class="pill" data-bact="${v}">${l}</button>`).join(""); }
@@ -153,16 +154,17 @@ const Buddy = (() => {
   function head() {
     const k = state.brand;
     box.querySelector(".dc-face").innerHTML = avatar();
-    box.querySelector(".dc-face").classList.toggle("mono-face", !!(k && k.own));
+    box.classList.toggle("dc-brand", !!k);
+    if (k) box.style.setProperty("--dc-head", brandColours(k.b).feet); else box.style.removeProperty("--dc-head");
     box.querySelector(".dc-name").textContent = k ? k.name : "Dhoondu";
-    box.querySelector(".dc-sub").textContent = k ? (k.own ? `${k.b.name}'s sales assistant` : `Dhoondu's guide to ${k.b.name}`) : "Picks from what you like";
+    box.querySelector(".dc-sub").textContent = k ? (k.own ? `${k.b.name}'s salesman` : `Dhoondo's helper for ${k.b.name}`) : "Picks from what you like";
     box.querySelector("input").placeholder = k ? `Ask about ${k.b.name}… e.g. “black kurta”` : "Ask Dhoondu… e.g. “something for a wedding”";
   }
   const brandPool = () => items.filter(p => p.brand === state.brand.b.id);
   function brandHello(name) {
     const k = state.brand, b = k.b, pool = brandPool(), sale = allSales().find(x => x.brand === b.id);
     chips(pool.length ? BRAND_CHIPS : [["about", "About the brand"]]);
-    const hi = k.greeting || (k.own ? `Hi${name ? " " + name : ""}! I'm ${k.name}, here to help you shop ${b.name}.` : `Hi${name ? " " + name : ""}! Let me show you ${b.name}.`);
+    const hi = k.greeting || `Hi${name ? " " + name : ""}! I'm ${k.name}, ${k.own ? "here to help you shop" : "your helper for"} ${b.name}.`;
     if (!pool.length) return says(`${hi} ${b.name} has no products in Dhoondo yet, but you can search their own website, ${b.domain}, from this page.`);
     show({ pool }, () => `${hi}${sale ? ` Good news, there's a sale: ${saleLine(sale)}` : ""} ${taste().signals ? "These suit your style:" : "Here are our favourites:"}`);
   }

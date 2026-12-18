@@ -203,10 +203,19 @@ function productGroups(list) {
   return [...new Set([...SECTIONS, ...CATEGORIES])].filter(c => groups[c]).map(c => `<div class="bgroup"><h3>${esc(c)}</h3><div class="has-brands">${groups[c].map(x => `<button type="button" class="bchip pchip" data-sg-q="${esc(x.name)}">${esc(x.name)}${x.n > 1 ? `<span class="muted"> · ${x.n} brands</span>` : ""}</button>`).join("")}</div></div>`).join("");
 }
 function hideSuggest() { document.querySelectorAll(".suggest").forEach(x => x.remove()); suggestFor = null; }
-// Opens the brand's sales assistant (its own bot if the brand set one up in the partner portal, otherwise Dhoondu's guide).
+// The brand's salesman: Dhoondu dressed in the brand's colours. Partner brands name him (and pick his colour) in the
+// partner portal; for other brands he's "Dhoondu at <brand>", Dhoondo's own helper, so we never speak for the brand.
+function salesmanName(b) { return b.partner && b.bot && b.bot.on !== false ? (b.bot.name || b.name + " Dhoondu") : "Dhoondu at " + b.name; }
 function brandBotBtn(b, small) {
+  return `<button type="button" class="btn${small ? " small" : ""} bot-btn" data-act="brand-bot" data-brand="${b.id}"><span class="bot-face">${mascot({ brand: b })}</span>Ask ${esc(salesmanName(b))}</button>`;
+}
+// Brand page: the salesman stands next to the products and waves you over.
+function salesmanStand(b, count) {
   const own = b.partner && b.bot && b.bot.on !== false;
-  return `<button type="button" class="btn${small ? " small" : ""} bot-btn" data-act="brand-bot" data-brand="${b.id}">💬 ${own ? "Chat with " + esc(b.bot.name || b.name + " Assistant") : "Ask Dhoondu about " + esc(b.name)}</button>`;
+  const line = own && b.bot.greeting ? b.bot.greeting : `Hi! I'm ${salesmanName(b)}. ${count ? `Tell me what you like and I'll find it in ${b.name}.` : `Ask me about ${b.name}.`}`;
+  return `<button type="button" class="salesman" data-act="brand-bot" data-brand="${b.id}" aria-label="Chat with ${esc(salesmanName(b))}">
+    <span class="sm-art">${mascot({ brand: b })}</span>
+    <span class="sm-bubble"><b>${esc(salesmanName(b))}</b><span>${esc(line)}</span><span class="sm-go">Chat with me →</span><small>${own ? `${esc(b.name)}'s salesman on Dhoondo` : `Dhoondo's helper, not run by ${esc(b.name)}`}</small></span></button>`;
 }
 function monogram(b, size = "") {
   const hue = [...b.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
@@ -562,7 +571,8 @@ const views = {
   brand(id) {
     const b = brandById[id]; if (!b) return views.notfound();
     const s = SALES.find(x => x.brand === id), list = items.filter(p => p.brand === id).sort((a, c) => trend(c) - trend(a));
-    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div><div class="brand-acts">${followBtn(id)}${brandBotBtn(b)}</div></section>
+    return `<section class="brand-head">${monogram(b, "lg")}<div><h1>${esc(b.name)}</h1><p class="muted">${list.length ? `${list.length} products` : esc(b.types.split(" ").join(" · "))} · <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a></p></div><div class="brand-acts">${followBtn(id)}</div></section>
+      ${salesmanStand(b, list.length)}
       ${b.partner ? `<p class="partner-note"><span class="partner-tag">Dhoondo partner</span> ${esc(b.name)} lists its own products on Dhoondo.</p>` : `<p class="not-linked">${esc(b.name)} hasn't joined Dhoondo and isn't linked with or endorsing us. The products below are examples to help you search; check real products and prices on <a href="https://${b.domain}" target="_blank" rel="noopener">${esc(b.domain)}</a>.</p>`}
       ${s ? `<div class="banner">${s.title}: <b>${s.percent}% off</b> ${s.category ? s.category.toLowerCase() : "everything"} · ends in ${s.endsInDays} days</div>` : ""}
       <form class="bigsearch slim" data-form="brand-site" data-b="${b.id}" role="search"><span class="ico">${ICON.search}</span><input id="brand-site-q" type="search" placeholder="Search the ${esc(b.name)} website" aria-label="Search the ${esc(b.name)} website" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>

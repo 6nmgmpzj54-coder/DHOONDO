@@ -175,16 +175,22 @@ function ordersPanel(b) {
 // The brand's own sales assistant inside the Dhoondo app. It recommends this brand's products to each shopper
 // from what that shopper has liked before, and answers with the brand's own words below.
 function botPanel(b) {
-  const on = b.bot_on !== false, name = b.bot_name || b.name + " Assistant";
-  return `<section class="panel"><h2>Your sales assistant</h2>
-    <p class="muted">Shoppers can chat with your own assistant on your brand page and product pages in Dhoondo. It suggests your products to each shopper based on what they've liked, saved and searched before, shows your sales, and uses the words you write here.</p>
+  const on = b.bot_on !== false, name = b.bot_name || b.name + " Dhoondu", colour = /^#[0-9a-f]{6}$/i.test(b.bot_colour || "") ? b.bot_colour : "#367dd9";
+  return `<section class="panel"><h2>Your salesman</h2>
+    <p class="muted">Shoppers meet your own salesman, Dhoondo's character Dhoondu dressed in your brand colour with your name badge, on your brand page and product pages. He suggests your products to each shopper based on what they've liked, saved and searched before, shows your sales, and uses the words you write here.</p>
+    <div class="pt-salesman"><span class="pt-sm-art">${salesmanArt(b, colour)}</span><span class="muted">How shoppers see him</span></div>
     <form class="pt-form" data-form="bot">
-      <label class="check"><input type="checkbox" name="bot_on"${on ? " checked" : ""}><span>Show my sales assistant in Dhoondo</span></label>
-      <label>Assistant name<input name="bot_name" maxlength="40" placeholder="${esc(b.name)} Assistant" value="${esc(b.bot_name)}"></label>
+      <label class="check"><input type="checkbox" name="bot_on"${on ? " checked" : ""}><span>Show my salesman in Dhoondo</span></label>
+      <label>Salesman's name<input name="bot_name" maxlength="40" placeholder="${esc(b.name)} Dhoondu" value="${esc(b.bot_name)}"></label>
+      <label>Brand colour<input type="color" name="bot_colour" value="${colour}"><span class="hint">His body takes this colour. Very dark or very light colours are softened so his face stays clear.</span></label>
       <label>Greeting<input name="bot_greeting" maxlength="200" placeholder="Hi! I'm ${esc(name)}. Let me help you find your perfect outfit." value="${esc(b.bot_greeting)}"></label>
       <label>About your brand<textarea name="bot_pitch" rows="3" maxlength="400" placeholder="What makes you special: fabrics, free delivery, exchange policy, new collections…">${esc(b.bot_pitch)}</textarea><span class="hint">Shown when a shopper taps “About the brand”. Only write what's true; shoppers will rely on it.</span></label>
-      <div class="row"><button class="btn primary lg">Save assistant</button></div>
+      <div class="row"><button class="btn primary lg">Save salesman</button></div>
     </form></section>`;
+}
+// Preview of the salesman, drawn by the same code the shopper app uses (js/mascot.js).
+function salesmanArt(b, colour) {
+  return typeof mascot === "function" ? mascot({ brand: { id: b.slug || b.name, name: b.name, partner: true, bot: { colour } } }) : "";
 }
 
 function feedState(b) {
@@ -272,6 +278,12 @@ document.addEventListener("click", async e => {
   }
 });
 
+// Live preview while the brand picks its salesman's colour.
+document.addEventListener("input", e => {
+  if (e.target.name !== "bot_colour" || !S.brand) return;
+  const art = $(".pt-sm-art"); if (art) art.innerHTML = salesmanArt(S.brand, e.target.value);
+});
+
 document.addEventListener("change", e => {
   if (e.target.name !== "photo") return;
   const f = e.target.files[0], prev = $("#pt-prev"); if (!f || !prev) return;
@@ -320,9 +332,9 @@ document.addEventListener("submit", async e => {
       toast("Order settings saved."); await load();
     } else if (kind === "bot") {
       const t = k => (d.get(k) || "").trim() || null;
-      const r = await sb.from("partner_brands").update({ bot_on: d.get("bot_on") === "on", bot_name: t("bot_name"), bot_greeting: t("bot_greeting"), bot_pitch: t("bot_pitch") }).eq("id", S.brand.id);
+      const r = await sb.from("partner_brands").update({ bot_on: d.get("bot_on") === "on", bot_name: t("bot_name"), bot_colour: /^#[0-9a-f]{6}$/i.test(d.get("bot_colour") || "") ? d.get("bot_colour") : null, bot_greeting: t("bot_greeting"), bot_pitch: t("bot_pitch") }).eq("id", S.brand.id);
       if (r.error) throw r.error;
-      toast("Sales assistant saved."); await load();
+      toast("Salesman saved."); await load();
     } else if (kind === "feed") {
       const url = cleanUrl(d.get("feed_url")), perm = d.get("feed_permission") === "on", by = (d.get("feed_permission_by") || "").trim();
       if (url === null || (perm && !url)) throw new Error("Please enter your shop's website address, like www.yourbrand.pk");
