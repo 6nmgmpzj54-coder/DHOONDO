@@ -167,7 +167,10 @@ const Buddy = (() => {
     const bits = [pick1([`My top pick for you is the ${nice(p)}.`, `If I had to choose one, it's the ${nice(p)}.`, `Have a look at the ${nice(p)}, it's a lovely one.`])];
     if (s && s.real && p.was > p.price) bits.push(`It's ${pct(p)}% off right now: ${fmtP(p.price)} instead of ${fmtP(p.was)}, so you save ${fmtP(p.was - p.price)}.`);
     else bits.push(`It's ${fmtP(priceOf(p))}.`);
-    if (/^(Because|Back|You like|From|.*colour you like)/.test(why) && why !== "Popular right now") bits.push(`I chose it because ${why.charAt(0).toLowerCase() + why.slice(1)}.`);
+    if (/^Because /.test(why)) bits.push(`I chose it ${why.charAt(0).toLowerCase() + why.slice(1)}.`);
+    else if (/^You like /.test(why)) bits.push(`I chose it because you like ${why.slice(9)}.`);
+    else if (/^From .*brand you follow$/.test(why)) bits.push(`It's ${why.charAt(0).toLowerCase() + why.slice(1)}.`);
+    else if (/colour you like$/.test(why)) bits.push(`${why}.`);
     if (p.colours.length > 1) bits.push(`It comes in ${p.colours.slice(0, 3).join(", ")}.`);
     if (look.length) bits.push(`It looks even better with the ${nice(look[0].p)}. Shall I put the full look together?`);
     setTimeout(() => {
