@@ -440,6 +440,10 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 v
 .hero-buddy { position: relative; width: 150px; }
 .hb-btn { background: none; border: 0; padding: 0; cursor: pointer; width: 100%; display: block; }
 .hb-btn:hover .m-all { animation: hop .5s ease-out; }
+.hb-btn { position: relative; }
+.hb-name { display: block; text-align: center; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #fff; opacity: .9; margin-top: 2px; }
+.sale-buddy .hb-bubble { border: 2px solid #f26b1d; }
+.mascot.m-sale .m-sign { animation: signWiggle 1.6s ease-in-out infinite; }
 .hb-bubble { position: absolute; bottom: 100%; right: 30%; width: 170px; background: #fff; color: #16161d; font-size: .8rem; font-weight: 600; padding: 8px 12px; border-radius: 14px 14px 4px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.2); animation: bubble .5s 1.4s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes bubble { from { transform: scale(0); opacity: 0; } }
 @keyframes hop { 30% { transform: translateY(-26px) rotate(-6deg); } 60% { transform: translateY(0) scaleY(.9); } }

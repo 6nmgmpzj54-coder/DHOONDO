@@ -160,15 +160,15 @@ const Buddy = (() => {
   }
   const brandPool = () => items.filter(p => p.brand === state.brand.b.id);
   function brandHello(name) {
-    const k = state.brand, b = k.b, pool = brandPool(), sale = SALES.find(x => x.brand === b.id);
+    const k = state.brand, b = k.b, pool = brandPool(), sale = allSales().find(x => x.brand === b.id);
     chips(pool.length ? BRAND_CHIPS : [["about", "About the brand"]]);
     const hi = k.greeting || (k.own ? `Hi${name ? " " + name : ""}! I'm ${k.name}, here to help you shop ${b.name}.` : `Hi${name ? " " + name : ""}! Let me show you ${b.name}.`);
     if (!pool.length) return says(`${hi} ${b.name} has no products in Dhoondo yet, but you can search their own website, ${b.domain}, from this page.`);
-    show({ pool }, () => `${hi}${sale ? ` Good news: ${sale.title}, ${sale.percent}% off ${sale.category ? sale.category.toLowerCase() : "everything"}!` : ""} ${taste().signals ? "These suit your style:" : "Here are our favourites:"}`);
+    show({ pool }, () => `${hi}${sale ? ` Good news, there's a sale: ${saleLine(sale)}` : ""} ${taste().signals ? "These suit your style:" : "Here are our favourites:"}`);
   }
   function about() {
-    const k = state.brand, b = k.b, sale = SALES.find(x => x.brand === b.id), cats = [...new Set(brandPool().map(p => p.category))];
-    says([k.pitch, cats.length ? `${b.name} in Dhoondo: ${cats.join(", ").toLowerCase()}.` : "", sale ? `Sale on now: ${sale.title}, ${sale.percent}% off.` : "", `Their website is ${b.domain}.`].filter(Boolean).join(" "));
+    const k = state.brand, b = k.b, sale = allSales().find(x => x.brand === b.id), cats = [...new Set(brandPool().map(p => p.category))];
+    says([k.pitch, cats.length ? `${b.name} in Dhoondo: ${cats.join(", ").toLowerCase()}.` : "", sale ? `Sale on now: ${saleLine(sale)}` : "", `Their website is ${b.domain}.`].filter(Boolean).join(" "));
   }
   function close() { if (!box || box.hidden) return; box.classList.remove("show"); document.body.classList.remove("dc-open"); setTimeout(() => box.hidden = true, 200); }
   const plural = w => /s$|ry$/.test(w) ? w : /(sh|ch|x)$/.test(w) ? w + "es" : w + "s";

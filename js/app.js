@@ -54,6 +54,23 @@ function saleFor(p) {
   if (p.was && p.was > p.price) return { brand: p.brand, title: "On sale", percent: Math.round((1 - p.price / p.was) * 100), real: true };
   return SALES.find(s => s.brand === p.brand && (!s.category || s.category === p.category)) || null;
 }
+// Every brand with a sale right now: Dhoondo's own SALES list plus real sale prices from brand catalogues
+// (one entry per brand: how many items, the biggest discount). Worked out again only when products change.
+let salesCache = { n: -1, list: [] };
+function allSales() {
+  const key = items.length + ":" + Picks.hidden.size;
+  if (salesCache.n === key) return salesCache.list;
+  const by = {};
+  for (const p of items) {
+    if (!(p.was && p.was > p.price) || !isShown(p)) continue;
+    const pct = Math.round((1 - p.price / p.was) * 100); if (pct < 1) continue;
+    const e = by[p.brand] || (by[p.brand] = { brand: p.brand, title: "On sale", percent: 0, count: 0, real: true });
+    e.count++; e.percent = Math.max(e.percent, pct);
+  }
+  const list = [...SALES, ...Object.values(by).filter(e => !SALES.some(x => x.brand === e.brand)).sort((a, b) => b.count - a.count)];
+  salesCache = { n: key, list };
+  return list;
+}
 const origOf = p => p.was && p.was > p.price ? p.was : p.price;
 function priceOf(p) { const s = saleFor(p); return s && !s.real ? Math.round(p.price * (1 - s.percent / 100) / 10) * 10 : p.price; }
 // Your own photos: added on a product page, shrunk to a small JPEG and saved only in this browser.
@@ -310,11 +327,11 @@ function trendingBrands() {
 /* ================= notifications ================= */
 function notifications() {
   const me = Store.me(); if (!me) return [];
-  const list = SALES.filter(s => me.following.includes(s.brand)).map(s => ({
-    id: "sale-" + s.brand, brand: s.brand, title: `${brandById[s.brand].name}: ${s.title}`,
-    body: `${s.percent}% off ${s.category ? s.category.toLowerCase() : "everything"}. Ends in ${s.endsInDays} days.`, href: "#brand-" + s.brand, kind: "sale",
+  const list = allSales().filter(s => me.following.includes(s.brand)).map(s => ({
+    id: "sale-" + s.brand, brand: s.brand, title: `${brandById[s.brand].name}: ${s.real ? "sale on now" : s.title}`,
+    body: saleLine(s), href: "#brand-" + s.brand, kind: "sale",
   }));
-  if (!me.following.length) list.push({ id: "tip-follow", title: "Get sale alerts", body: "Follow your favourite brands and we'll tell you when they share a sale on Dhoondo.", href: "#brands", kind: "tip" });
+  if (!me.following.length) list.push({ id: "tip-follow", title: "Get sale alerts", body: "Follow your favourite brands and the sale alert character will tell you when they have a sale.", href: "#brands", kind: "tip" });
   return list;
 }
 const unread = () => { const me = Store.me(); return me ? notifications().filter(n => !me.read.includes(n.id)) : []; };
@@ -423,6 +440,17 @@ const ICON = {
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
 };
 
+/* ================= sale alert character (home banner) ================= */
+// Dhoondo has two characters: Dhoondu the guide (corner button: talks, picks, chat) and the sale alert
+// character here, whose only job is telling shoppers about sales, brands they follow first.
+function saleAlertHero(me) {
+  const sales = allSales(), mine = me ? sales.filter(s => me.following.includes(s.brand)) : [];
+  const text = mine.length ? `Sale alert! ${mine.length === 1 ? brandById[mine[0].brand].name + " has" : mine.length + " of your brands have"} a sale on. Tap me!`
+    : sales.length ? `Sale alert! ${sales.length} ${sales.length === 1 ? "brand has" : "brands have"} sales on now. Tap me!`
+    : "I'm the sale alert! Follow brands and I'll shout when they have a sale.";
+  return `<div class="hero-buddy sale-buddy"><span class="hb-bubble">${esc(text)}</span><button type="button" class="hb-btn" data-act="sale-alert" aria-label="Sale alert: show brand sales">${mascot({ sale: true, sign: mine.length || sales.length ? (mine.length || sales.length) + (((mine.length || sales.length) === 1) ? " BRAND" : " BRANDS") : "SOON" })}</button><span class="hb-name">Sale alert</span></div>`;
+}
+
 /* ================= views ================= */
 const views = {
   home() {
@@ -435,7 +463,7 @@ const views = {
       <h1>What are you looking for today?</h1>
       <form class="bigsearch" data-form="home-search" role="search"><span class="ico">${ICON.search}</span><input id="home-q" type="search" placeholder="Try “turtle necklace”, “lawn suit”, “khussa”" aria-label="Search all brands" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
       <div class="quick">${["turtle necklace", "jhumka", "lawn suit", "hoodie", "perfume"].map(t => `<button type="button" class="pill" data-act="q" data-q="${t}">${t}</button>`).join("")}</div></div>
-      <div class="hero-side"><div class="hero-buddy"><span class="hb-bubble">${me && me.following.some(id => SALES.some(x => x.brand === id)) ? "Your brands have sales on! Tap me." : me && (me.wishlist.length || Object.keys(me.views || {}).length) ? "I picked things for you! Tap me." : "Hi! I'm Dhoondu. What should I dhoondo for you?"}</span><button type="button" class="hb-btn" data-act="buddy" aria-label="Chat with Dhoondu for picks">${mascot()}</button></div>
+      <div class="hero-side">${saleAlertHero(me)}
       <div class="hero-stats"><div><b>${BRANDS.length}</b><span>brands</span></div><div><b>${items.length}</b><span>products</span></div><div><b>${typeof TYPES !== "undefined" ? new Set(TYPES.map(t => t.name)).size : CATEGORIES.length - 1}</b><span>kinds of product</span></div></div></div>
     </section>
 
@@ -874,8 +902,8 @@ document.addEventListener("click", e => {
     if (!ensureProfile()) return;
     const id = t.dataset.brand; let now;
     Store.update(me => { const i = me.following.indexOf(id); now = i < 0; now ? me.following.push(id) : me.following.splice(i, 1); });
-    const s = SALES.find(x => x.brand === id);
-    if (now && s) { celebrateSale(s, brandById[id].name); browserNotify(`${brandById[id].name}: ${s.title}`, `${s.percent}% off. Ends in ${s.endsInDays} days.`); }
+    const s = allSales().find(x => x.brand === id);
+    if (now && s) { celebrateSale(s, brandById[id].name); browserNotify(`${brandById[id].name}: sale on now`, saleLine(s)); }
     else toast(now ? `Following ${brandById[id].name}. We'll tell you when they have a sale.` : `Stopped following ${brandById[id].name}.`);
     render();
   }
@@ -910,6 +938,7 @@ document.addEventListener("click", e => {
   }
   else if (a === "melody") { Voice.setMelody(+t.dataset.i); render(); }
   else if (a === "buddy") { Voice.sfx("boing"); Buddy.open(); }
+  else if (a === "sale-alert") { Voice.sfx("boing"); nextSale(); }
   else if (a === "brand-bot") { Voice.sfx("boing"); Buddy.open({ brand: t.dataset.brand }); }
   else if (a === "order-site" || a === "order-wa") recordOrder(t.dataset.b, a === "order-wa" ? "whatsapp" : "website");
   else if (a === "buy-site") { const p = items[+t.dataset.pid]; if (p && window.Orders) Orders.click(p, brandById[p.brand]); }
@@ -977,14 +1006,14 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden 
 
 function welcome() {
   const n = unread().find(x => x.kind === "sale");
-  if (n) { setTimeout(() => { celebrateSale(SALES.find(x => x.brand === n.brand), brandById[n.brand].name); browserNotify(n.title, n.body); }, 500); }
+  if (n) { setTimeout(() => { celebrateSale(allSales().find(x => x.brand === n.brand), brandById[n.brand].name); browserNotify(n.title, n.body); }, 500); }
 }
-// Tapping Dhoondo shows the next sale: brands you follow first, then the rest.
+// Tapping the sale alert character shows the next sale: brands you follow first, then the rest.
 let saleIdx = 0;
 function nextSale() {
   const me = Store.me(), f = me ? me.following : [];
-  const list = [...SALES.filter(x => f.includes(x.brand)), ...SALES.filter(x => !f.includes(x.brand))];
-  if (!list.length) { toast("No brand sales on Dhoondo yet. When brands join and share a sale, I'll tell you!"); return; }
+  const all = allSales(), list = [...all.filter(x => f.includes(x.brand)), ...all.filter(x => !f.includes(x.brand))];
+  if (!list.length) { toast("No brand sales right now. Follow your favourite brands and I'll tell you when they have one!"); return; }
   let sale = list[saleIdx++ % list.length];
   if (sale.brand === $("sale-pop").dataset.brand) sale = list[saleIdx++ % list.length];
   celebrateSale(sale, brandById[sale.brand].name);
