@@ -118,7 +118,7 @@ const Buddy = (() => {
     return { b, own: !!o, name: salesmanName(b), greeting: o && o.greeting, pitch: o && o.pitch }; };
   // In a brand's chat the brand's own salesman (Dhoondu in the brand's colours) talks; elsewhere it's blue Dhoondu.
   const avatar = () => state.brand ? mascot({ brand: state.brand.b }) : mascot();
-  const BRAND_CHIPS = [["best", "Best for me"], ["sale", "On sale"], ["cheaper", "Cheaper"], ["colours", "Other colours"], ["about", "About the brand"]];
+  const BRAND_CHIPS = [["quiz", "Help me choose"], ["best", "Best for me"], ["sale", "On sale"], ["cheaper", "Cheaper"], ["colours", "Other colours"], ["about", "About the brand"]];
   const CHIPS = [["more", "More like this"], ["cheaper", "Cheaper"], ["sale", "On sale"], ["colours", "Other colours"], ["surprise", "Surprise me"], ["sales", "Today's sales"]];
   function chips(list = CHIPS) { box.querySelector(".dc-chips").innerHTML = list.map(([v, l]) => `<button type="button" class="pill" data-bact="${v}">${l}</button>`).join(""); }
   function you(text) { log.insertAdjacentHTML("beforeend", `<div class="dc-msg me">${esc(text)}</div>`); scroll(); }
@@ -160,7 +160,7 @@ const Buddy = (() => {
     return out;
   }
   // Brand catalogue names can be codes like "EARRINGS (E2686/110)": then say the kind of thing instead.
-  const nice = p => /\d|\(/.test(p.name) || p.name === p.name.toUpperCase() ? kindOf(p) : p.name;
+  const nice = p => /\(|\d{3,}|\//.test(p.name) || p.name === p.name.toUpperCase() ? kindOf(p) : p.name;
   const pick1 = a => a[Math.floor(Math.random() * a.length)];
   // After showing picks, the salesman recommends his top one and says why, then offers the next step.
   function sellTop(list) {
@@ -191,10 +191,63 @@ const Buddy = (() => {
       "Not quite right? Tell me the occasion, like “wedding” or “office”, and I'll find something perfect.",
     ])); } }, 30000);
   }
+  /* ---------- "Help me choose": the salesman asks a few questions, like a shop assistant would ---------- */
+  const WHO = [["Women", "For me (women's)"], ["Men", "Men's"], ["Kids", "Kids"], ["Jewellery", "Jewellery"], ["Footwear", "Shoes"], ["Bags", "Bags"], ["Fragrance", "Fragrance"], ["Accessories", "Accessories"], ["Home", "Home"]];
+  const OCCASIONS = [["wedding", "Wedding 💍", "wedding|bridal|formal|embroidered|festive|chiffon|velvet|silk"], ["eid", "Eid / festive 🌙", "festive|eid|embroidered|formal|chiffon"],
+    ["office", "Office 💼", "office|work|formal|cotton|plain|basic"], ["everyday", "Everyday ☀️", "casual|everyday|lawn|cotton|basic|printed"], ["party", "Party ✨", "party|evening|glam|sequin|velvet|silk"], ["any", "Anything", ""]];
+  const BUDGETS = [["3000", "Under Rs 3,000"], ["7000", "Under Rs 7,000"], ["15000", "Under Rs 15,000"], ["0", "Any budget"]];
+  function quiz() {
+    state.quiz = {}; state.nudged = true; clearTimeout(quietTimer);
+    const cats = new Set(brandPool().map(p => p.category)), who = WHO.filter(([c]) => cats.has(c));
+    if (who.length < 2) { state.quiz.cat = who.length ? who[0][0] : ""; return askOccasion(); }
+    typing(() => { says(pick1(["Happy to help! Who are we shopping for today?", "Let's find your perfect piece! What are you looking for?"])); chips(who.map(([c, l]) => ["q:cat:" + c, l])); });
+  }
+  function askOccasion() {
+    typing(() => { says(pick1(["Lovely! What's the occasion?", "Great! Where will you wear it?"])); chips(OCCASIONS.map(([k, l]) => ["q:occ:" + k, l])); });
+  }
+  function askBudget() {
+    typing(() => { says("And roughly how much would you like to spend?"); chips(BUDGETS.map(([k, l]) => ["q:max:" + k, l])); });
+  }
+  function quizAnswer(a) {
+    const [k, val] = [a.slice(0, a.indexOf(":")), a.slice(a.indexOf(":") + 1)];
+    state.quiz = state.quiz || {};
+    if (k === "cat") { state.quiz.cat = val; return askOccasion(); }
+    if (k === "occ") { state.quiz.occ = val; return askBudget(); }
+    if (k === "max") { state.quiz.max = +val; return quizResult(); }
+  }
+  function quizResult() {
+    const q = state.quiz, occ = OCCASIONS.find(o => o[0] === q.occ), max = q.max || 1e9;
+    let pool = brandPool().filter(p => !q.cat || p.category === q.cat);
+    const inBudget = pool.filter(p => priceOf(p) <= max);
+    const words = occ && occ[2] ? new RegExp("\\b(" + occ[2] + ")", "i") : null;
+    const forOcc = words ? inBudget.filter(p => words.test(p.name + " " + p.tags)) : inBudget;
+    const list = forOcc.length >= 2 ? forOcc : inBudget;
+    state.shown.clear();
+    if (!list.length) {
+      const low = [...pool].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, 6);
+      state.last = { pool: low };
+      return typing(() => show({ pool: low }, () => `I don't have that within ${fmtP(max)} at ${state.brand.b.name} in Dhoondo, so here are the lowest prices instead:`));
+    }
+    state.last = { pool: list };
+    const occName = occ && occ[0] !== "any" ? occ[1].replace(/ [^\w]+$/, "").toLowerCase() : "";
+    const forIt = occName && words && list === forOcc, a = /^[aeiou]/.test(occName) ? "an" : "a";
+    const lead = forIt ? `${pick1(["Here's what I'd suggest", "Perfect, I've got just the thing", "These are my picks"])} for ${a} ${occName}`
+      : occName ? `I don't see anything made just for ${a} ${occName} here, but these are my picks` : pick1(["Here's what I'd suggest", "These are my picks"]);
+    typing(() => show({ pool: list }, () => `${lead}${q.max ? `, all under ${fmtP(max)}` : ""}:`));
+  }
+  // "…" while he thinks, so the chat feels like talking to someone.
+  function typing(then) {
+    const dots = document.createElement("div");
+    dots.className = "dc-msg bot dc-typing"; dots.innerHTML = `<span class="dc-mini">${avatar()}</span><div><p><i></i><i></i><i></i></p></div>`;
+    log.appendChild(dots); scroll();
+    setTimeout(() => { dots.remove(); then(); }, 650);
+  }
+
   // After they add something from this brand to the cart, the salesman cheers and offers the full look.
   function bought(pid) {
     const p = items[pid]; if (!p || !state.brand || p.brand !== state.brand.b.id) return;
     state.top = p; state.nudged = true; clearTimeout(quietTimer);
+    hop(box.querySelector(".dc-face"));
     const look = lookFor(p);
     says(`${pick1(["Great choice!", "You have great taste!", "Lovely pick!"])} The ${p.name} is in your cart.${look.length ? ` Want to see what goes with it, like the ${nice(look[0].p)}?` : ""}`);
     chips([...(look.length ? [["look", "Complete the look"]] : []), ...BRAND_CHIPS]);
@@ -316,13 +369,15 @@ const Buddy = (() => {
     if (state.brand && !typed) { const b = box.querySelector(`.dc-chips [data-bact="${v}"]`); if (b) you(b.textContent); }
     clearTimeout(quietTimer);
     // In a brand's chat every chip starts again from that brand's products, so "Cheaper" after "On sale" still finds things.
-    if (state.brand && !["about", "more", "look", "add-top"].includes(v)) state.last = { pool: brandPool() };
+    if (state.brand && !["about", "more", "look", "add-top", "quiz"].includes(v) && !v.startsWith("q:")) state.last = { pool: brandPool() };
     if (state.brand && v === "sale" && !brandPool().some(p => saleFor(p))) return says(`Nothing from ${state.brand.b.name} is on sale in Dhoondo right now. Follow ${state.brand.b.name} and I'll tell you when a sale starts!`);
     if (state.brand && v === "cheaper" && !brandPool().some(p => priceOf(p) <= Math.round((mid || 5000) * 0.7))) {
       const low = [...brandPool()].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, 6);
       return show({ pool: low }, () => `These are ${state.brand.b.name}'s lowest prices in Dhoondo:`);
     }
     if (v === "about") return about();
+    if (v === "quiz") return quiz();
+    if (v.startsWith("q:")) return quizAnswer(v.slice(2));
     if (v === "look") {
       const p = state.top; if (!p) return act("best", true);
       const look = lookFor(p); if (!look.length) return says(`The ${p.name} looks great on its own!`);
@@ -396,6 +451,39 @@ const Buddy = (() => {
   });
   // Searches typed anywhere in the app teach Dhoondu too.
   if (typeof talkSearch === "function") { const orig = talkSearch; talkSearch = function () { rememberSearch(ui.q); return orig.apply(this, arguments); }; }
+
+  /* ---------- the salesman on the brand page: reacts when you come near, and has something new to say ---------- */
+  function hop(el) { if (!el) return; el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); }
+  let standTimer = null, standSaid = {};
+  function standLines(b) {
+    const list = items.filter(p => p.brand === b.id), sale = list.filter(p => p.was > p.price), lines = [];
+    if (sale.length) { const best = sale.reduce((a, p) => (p.was - p.price) / p.was > (a.was - a.price) / a.was ? p : a); lines.push(`Biggest saving today: ${nice(best)} at ${fmtP(best.price)}, ${pct(best)}% off!`); }
+    if (list.length) { const low = list.reduce((a, p) => priceOf(p) < priceOf(a) ? p : a); lines.push(`Looking for something under ${fmtP(Math.ceil(priceOf(low) / 500) * 500 + 1000)}? I know just the thing.`); }
+    lines.push("Not sure what to pick? Tap me and I'll ask you three quick questions.", "Tell me the occasion and I'll put a whole look together for you!");
+    return lines;
+  }
+  function standTick() {
+    const st = document.querySelector(".salesman"); if (!st) { clearInterval(standTimer); standTimer = null; return; }
+    const b = brandById[st.dataset.brand]; if (!b || (b.partner && b.bot && b.bot.greeting)) return;
+    const lines = standLines(b), el = st.querySelector(".sm-bubble > span"); if (!el) return;
+    st._i = ((st._i ?? -1) + 1) % lines.length;
+    el.classList.remove("sm-new"); void el.offsetWidth; el.textContent = lines[st._i]; el.classList.add("sm-new");
+    hop(st.querySelector(".sm-art"));
+  }
+  function watchStand() {
+    const st = document.querySelector(".salesman"); if (!st || st._watched) return;
+    st._watched = true;
+    st.addEventListener("mouseenter", () => { hop(st.querySelector(".sm-art")); if (typeof Voice !== "undefined") Voice.sfx("pop"); });
+    if (!standTimer) standTimer = setInterval(standTick, 7000);
+    // Say hello out loud once per brand per visit, if sound is on and the shopper has already tapped the page.
+    const b = brandById[st.dataset.brand];
+    if (b && voiceOn && !standSaid[b.id] && typeof Voice !== "undefined" && !Voice.muted && navigator.userActivation && navigator.userActivation.hasBeenActive) {
+      standSaid[b.id] = true;
+      st.classList.add("talks");
+      setTimeout(() => Voice.say(st.querySelector(".sm-bubble > span").textContent, { bubble: false, pitch: 0.82, rate: 0.98, onend: () => st.classList.remove("talks") }), 600);
+    }
+  }
+  new MutationObserver(() => watchStand()).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
 
   return { open, close, picks, taste, noticed };
 })();
