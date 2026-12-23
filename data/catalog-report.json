@@ -1,6 +1,6 @@
 {
- "fetched": "2026-12-22T21:36:07.215Z",
- "total": 6892,
+ "fetched": "2026-12-23T21:38:49.380Z",
+ "total": 7012,
  "brands": {
   "khaadi": "not available (404)",
   "sapphire": "not available (404)",
@@ -19,7 +19,7 @@
   "breakout": "not available (404)",
   "stylo": "120 products",
   "ego": "120 products",
-  "aghanoor": "not available (403)",
+  "aghanoor": "120 products",
   "asimjofa": "120 products",
   "baroque": "120 products",
   "bareeze": "not a Shopify shop",
@@ -63,7 +63,7 @@
   "servis": "120 products",
   "bata": "120 products",
   "metro": "skipped: the site's robots.txt asks not to",
-  "ecs": "not available (TypeError)",
+  "ecs": "not available (404)",
   "unze": "120 products",
   "shoeplanet": "120 products",
   "urbansole": "120 products",
@@ -75,6 +75,6 @@
   "interwood": "120 products",
   "habitt": "120 products",
   "minnieminors": "120 products",
-  "hopscotch": "not available (403)"
+  "hopscotch": "not available (404)"
  }
 }
