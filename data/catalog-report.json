@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-25T01:15:10.598Z",
+ "fetched": "2026-12-26T01:04:09.416Z",
  "total": 6892,
  "brands": {
   "khaadi": "not available (404)",
@@ -63,7 +63,7 @@
   "servis": "120 products",
   "bata": "120 products",
   "metro": "skipped: the site's robots.txt asks not to",
-  "ecs": "not available (404)",
+  "ecs": "not available (TypeError)",
   "unze": "120 products",
   "shoeplanet": "120 products",
   "urbansole": "120 products",
