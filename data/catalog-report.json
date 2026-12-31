@@ -1,6 +1,6 @@
 {
- "fetched": "2026-12-30T01:52:05.654Z",
- "total": 7012,
+ "fetched": "2026-12-31T01:39:01.813Z",
+ "total": 6892,
  "brands": {
   "khaadi": "not available (404)",
   "sapphire": "not available (404)",
@@ -19,7 +19,7 @@
   "breakout": "not available (404)",
   "stylo": "120 products",
   "ego": "120 products",
-  "aghanoor": "120 products",
+  "aghanoor": "not available (403)",
   "asimjofa": "120 products",
   "baroque": "120 products",
   "bareeze": "not a Shopify shop",
@@ -75,6 +75,6 @@
   "interwood": "120 products",
   "habitt": "120 products",
   "minnieminors": "120 products",
-  "hopscotch": "not available (404)"
+  "hopscotch": "not available (403)"
  }
 }
