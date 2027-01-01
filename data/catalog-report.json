@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-31T01:39:01.813Z",
+ "fetched": "2027-01-01T01:53:32.938Z",
  "total": 6892,
  "brands": {
   "khaadi": "not available (404)",
@@ -19,7 +19,7 @@
   "breakout": "not available (404)",
   "stylo": "120 products",
   "ego": "120 products",
-  "aghanoor": "not available (403)",
+  "aghanoor": "120 products",
   "asimjofa": "120 products",
   "baroque": "120 products",
   "bareeze": "not a Shopify shop",
@@ -27,7 +27,7 @@
   "crossstitch": "120 products",
   "elan": "120 products",
   "faizasaqlain": "120 products",
-  "farahtalibaziz": "not available (TypeError)",
+  "farahtalibaziz": "not a Shopify shop",
   "hussainrehar": "120 products",
   "kayseria": "no products found",
   "khas": "120 products",
@@ -71,10 +71,10 @@
   "saeedghani": "120 products",
   "conatural": "not a Shopify shop",
   "hemani": "not available (404)",
-  "chenone": "120 products",
+  "chenone": "skipped: the site's robots.txt asks not to",
   "interwood": "120 products",
   "habitt": "120 products",
   "minnieminors": "120 products",
-  "hopscotch": "not available (403)"
+  "hopscotch": "not available (404)"
  }
 }
